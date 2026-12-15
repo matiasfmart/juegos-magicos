@@ -1,8 +1,9 @@
 // Service worker: guarda los juegos en el celular para que anden sin internet.
 // Cuando cambies algún archivo, subí el número de versión para que los celulares bajen lo nuevo.
-const VERSION = 'juegos-v2';
+const VERSION = 'juegos-v4';
 const FILES = [
   './', './index.html', './manifest.webmanifest',
+  './assets/tema.css', './assets/fredoka.woff2', './assets/lilita.woff2',
   './icons/icon-192.png', './icons/icon-512.png', './icons/maskable-512.png',
   './juegos/comun.js', './juegos/escudo.png',
   './juegos/toca-y-aprende.html', './juegos/burbujas.html', './juegos/goles.html',
@@ -21,18 +22,17 @@ self.addEventListener('activate', e => {
   );
 });
 
-// Primero intenta la red (así siempre ves lo último); si no hay internet, usa lo guardado.
+// Primero lo guardado (abre al instante, aun sin internet) y en segundo plano se baja la versión nueva para la próxima vez.
 self.addEventListener('fetch', e => {
-  if (e.request.method !== 'GET') return;
+  if (e.request.method !== 'GET' || new URL(e.request.url).origin !== location.origin) return;
   e.respondWith(
-    fetch(e.request)
-      .then(res => {
-        if (res && (res.ok || res.type === 'opaque')) {
-          const copy = res.clone();
-          caches.open(VERSION).then(c => c.put(e.request, copy));
-        }
+    caches.match(e.request, { ignoreSearch: true }).then(hit => {
+      const net = fetch(e.request).then(res => {
+        if (res && res.ok) { const copy = res.clone(); caches.open(VERSION).then(c => c.put(e.request, copy)); }
         return res;
-      })
-      .catch(() => caches.match(e.request, { ignoreSearch: true }).then(r => r || caches.match('./index.html')))
+      });
+      if (hit) { net.catch(() => {}); return hit; }
+      return net.catch(() => caches.match('./index.html'));
+    })
   );
 });

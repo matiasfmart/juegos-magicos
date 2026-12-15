@@ -2,140 +2,222 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light">
 <link rel="manifest" href="../manifest.webmanifest">
 <link rel="icon" href="../icons/icon-192.png">
 <link rel="apple-touch-icon" href="../icons/icon-192.png">
 <title>Trivia Divertida</title>
 
-<meta name="theme-color" content="#FFF0F5">
+<meta name="theme-color" content="#fff3d6">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Trivia Divertida">
 
+<link rel="stylesheet" href="../assets/tema.css">
 <style>
-  *{ box-sizing:border-box; -webkit-tap-highlight-color:transparent; -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; }
-  html,body{
-    margin:0; padding:0; width:100%; height:100%; overflow:hidden;
-    font-family:-apple-system,"Segoe UI",Verdana,sans-serif;
-    background: linear-gradient(180deg,#FFF0F5 0%, #E9F7FF 100%);
-    position:fixed; inset:0;
-  }
+  html,body{ margin:0; padding:0; width:100%; height:100%; height:100dvh; overflow:hidden; }
+  body{ position:fixed; inset:0; -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; }
   #app{ position:fixed; inset:0; display:flex; flex-direction:column; }
+  .hidden{ display:none !important; }
+
+  /* figuras flotantes del fondo (estáticas) */
+  .deco{ position:absolute; pointer-events:none; font-family:var(--font-display); line-height:1; opacity:.9; z-index:0; }
+  .deco.a{ left:3%; bottom:4%; font-size:clamp(40px,9vmin,90px); color:var(--coral); -webkit-text-stroke:3px var(--ink); transform:rotate(-14deg); }
+  .deco.b{ right:4%; bottom:30%; font-size:clamp(36px,8vmin,80px); color:var(--sky); -webkit-text-stroke:3px var(--ink); transform:rotate(10deg); }
+  .deco.c{ right:8%; top:18%; font-size:clamp(34px,7vmin,72px); color:var(--sun); -webkit-text-stroke:3px var(--ink); transform:rotate(18deg); }
+  @media (max-width:560px) and (orientation:portrait){ .deco.b,.deco.c{ display:none; } .deco.a{ left:auto; right:3%; bottom:2%; opacity:.5; } }
 
   #header{
-    padding-left: 70px !important;
-    flex:0 0 auto;
-    display:flex; align-items:center; justify-content:space-between;
-    padding: max(10px, env(safe-area-inset-top)) 16px 6px 16px;
+    position:relative; z-index:1; flex:0 0 auto; display:flex; align-items:center; gap:10px;
+    padding:max(10px,var(--sa-t)) max(14px,var(--sa-r)) 4px max(70px,calc(var(--sa-l) + 62px));
   }
-  #title{ font-size:19px; font-weight:800; color:#6b3f55; }
-  #progress{ font-size:15px; font-weight:700; color:#9c6f89; background:#fff; padding:5px 12px; border-radius:20px; box-shadow:0 2px 6px rgba(0,0,0,0.08); }
-  #resetBtn{
-    border:none; background:#fff; width:38px; height:38px; border-radius:50%;
-    font-size:18px; box-shadow:0 2px 6px rgba(0,0,0,0.1); display:flex; align-items:center; justify-content:center;
+  #title{ font-size:26px; flex:1; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .pill{ flex:0 0 auto; font-variant-numeric:tabular-nums; }
+  #progress{ background:var(--sun); }
+  #streak{ background:var(--pink); }
+  #streak.pop,#progress.pop{ animation:jm-pop 420ms var(--ease-out); }
+  #resetBtn{ flex:0 0 auto; }
+  #barRow{ position:relative; z-index:1; flex:0 0 auto; padding:6px max(16px,var(--sa-r)) 4px max(16px,var(--sa-l)); width:100%; max-width:760px; margin:0 auto; }
+  #bar{ height:26px; }
+  #bar > i{ background:var(--lime); }
+  @media (max-width:560px){ #title{ display:none; } #header{ justify-content:flex-end; } }
+
+  #main{
+    position:relative; z-index:1; flex:1; min-height:0; width:100%; max-width:1000px; margin:0 auto;
+    display:flex; flex-direction:column; align-items:stretch; justify-content:center; gap:clamp(10px,2.4dvh,22px);
+    padding:8px max(16px,var(--sa-r)) max(14px,var(--sa-b)) max(16px,var(--sa-l)); overflow:auto;
   }
 
-  #main{ flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:22px; padding: 10px 20px; }
-
-  #questionRow{ display:flex; align-items:center; gap:10px; max-width:480px; }
-  #question{ font-size:21px; font-weight:800; color:#4a3f45; text-align:center; line-height:1.35; }
-  #speakBtn{
-    flex:0 0 auto; border:none; background:#fff; width:40px; height:40px; border-radius:50%;
-    font-size:18px; box-shadow:0 3px 8px rgba(0,0,0,0.1);
+  #card{
+    position:relative; display:flex; align-items:center; gap:clamp(10px,3vmin,24px);
+    padding:clamp(10px,2.4vmin,22px); background:var(--white);
   }
+  #mascot{
+    flex:0 0 auto; width:clamp(72px,20vmin,170px); height:clamp(72px,20vmin,170px); border-radius:50%;
+    display:flex; align-items:center; justify-content:center; font-size:clamp(46px,13vmin,110px); line-height:1;
+    font-family:var(--font-emoji); background:var(--sun); border:var(--bw) solid var(--ink); box-shadow:var(--sh-s), inset 0 -6px 0 rgba(0,0,0,.12);
+    animation:jm-bob 2.4s ease-in-out infinite;
+  }
+  #mascot.cheer{ animation:jm-pop 500ms var(--ease-out); background:var(--mint); }
+  #mascot.oops{ animation:jm-shake 400ms var(--ease-out); background:var(--pink); }
+  #qWrap{ flex:1; min-width:0; display:flex; flex-direction:column; align-items:flex-start; gap:10px; }
+  #question{ font-size:clamp(22px,5.2vmin,44px); color:var(--ink); line-height:1.12; text-wrap:balance; }
+  #speakBtn{ min-width:56px; min-height:56px; }
 
-  #options{ display:flex; gap:16px; flex-wrap:wrap; justify-content:center; max-width:480px; }
+  #options{ display:flex; flex-direction:column; gap:clamp(10px,2dvh,18px); }
   .opt{
-    width:118px; height:130px;
-    background:#fff; border-radius:22px;
-    display:flex; flex-direction:column; align-items:center; justify-content:center;
-    box-shadow:0 5px 12px rgba(0,0,0,0.12);
-    padding:8px;
+    --c:var(--coral);
+    position:relative; display:flex; align-items:center; gap:clamp(10px,2.4vmin,20px); cursor:pointer;
+    min-height:clamp(72px,13dvh,120px); padding:8px 16px 8px 10px; color:var(--ink);
+    background:var(--c); border:var(--bw) solid var(--ink); border-radius:var(--r-l);
+    box-shadow:var(--sh), inset 0 -6px 0 rgba(0,0,0,.13), inset 0 3px 0 rgba(255,255,255,.38);
+    transition:transform var(--t-press) var(--ease-out), opacity var(--t-ui) var(--ease-out);
+    animation:jm-in 320ms var(--ease-out) backwards; animation-delay:calc(var(--i,0) * 60ms);
   }
-  .opt .em{ font-size:52px; line-height:1; }
-  .opt .lb{ font-size:13px; font-weight:700; color:#5b4a52; margin-top:6px; text-align:center; }
-  .opt .lb.big{ font-size:20px; margin-top:0; }
-  .opt.correct{ background:#EAFBE9; box-shadow: inset 0 0 0 3px #7ED957, 0 5px 12px rgba(0,0,0,0.12); }
-  .opt.wrong{ animation: shake 0.4s; }
-  @keyframes shake{
-    0%,100%{ transform: translateX(0); }
-    20%{ transform: translateX(-8px); }
-    40%{ transform: translateX(8px); }
-    60%{ transform: translateX(-6px); }
-    80%{ transform: translateX(6px); }
+  .opt[data-s="1"]{ --c:var(--sky); } .opt[data-s="2"]{ --c:var(--sun); } .opt[data-s="3"]{ --c:var(--pink); }
+  .opt:active{ transform:translateY(4px); }
+  .opt .sym{
+    flex:0 0 auto; width:clamp(34px,7vmin,52px); height:clamp(34px,7vmin,52px); border-radius:50%;
+    display:flex; align-items:center; justify-content:center; background:var(--white); border:var(--bw) solid var(--ink);
+    font:400 clamp(16px,3.4vmin,26px)/1 var(--font-display);
+  }
+  .opt .em{ flex:0 0 auto; font-size:clamp(40px,9vmin,76px); line-height:1; font-family:var(--font-emoji); }
+  .opt .lb{ flex:1; min-width:0; font:400 clamp(24px,5vmin,40px)/1.05 var(--font-display); letter-spacing:.02em; overflow-wrap:anywhere; }
+  .opt .tick{
+    position:absolute; right:12px; top:50%; margin-top:-22px; width:44px; height:44px; border-radius:50%;
+    display:none; align-items:center; justify-content:center; background:var(--white); border:var(--bw) solid var(--ink); font-size:24px;
+  }
+  .opt.correct{ animation:jm-pop 500ms var(--ease-out); --c:var(--mint); }
+  .opt.correct .tick{ display:flex; }
+  .opt.wrong{ animation:jm-shake 400ms var(--ease-out); }
+  .opt.nope{ opacity:.45; pointer-events:none; }
+  #options.done .opt:not(.correct){ opacity:.4; pointer-events:none; }
+
+  /* medallas y respuesta */
+  #praise{
+    position:fixed; left:50%; top:22%; z-index:50; pointer-events:none; opacity:0;
+    padding:.35em .9em; font:400 clamp(30px,8vmin,64px)/1 var(--font-display); color:var(--ink);
+    background:var(--sun); border:var(--bw) solid var(--ink); border-radius:var(--r-l); box-shadow:var(--sh);
+    transform:translate(-50%,-50%) scale(.6) rotate(-4deg); white-space:nowrap;
+  }
+  #praise.show{ animation:praise 1.1s var(--ease-out) forwards; }
+  @keyframes praise{
+    0%{ opacity:0; transform:translate(-50%,-50%) scale(.6) rotate(-4deg); }
+    20%{ opacity:1; transform:translate(-50%,-50%) scale(1.12) rotate(-4deg); }
+    35%,80%{ opacity:1; transform:translate(-50%,-50%) scale(1) rotate(-4deg); }
+    100%{ opacity:0; transform:translate(-50%,-60%) scale(.95) rotate(-4deg); }
   }
 
-  #celebration{
-    position:fixed; inset:0; z-index:100;
-    background:rgba(255,255,255,0.92);
-    display:flex; flex-direction:column; align-items:center; justify-content:center;
-    text-align:center; padding:24px;
+  #celebration, #levelPick{
+    position:fixed; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center;
+    text-align:center; padding:max(24px,var(--sa-t)) max(20px,var(--sa-r)) max(24px,var(--sa-b)) max(20px,var(--sa-l));
+    overflow:auto;
   }
-  #celebration.hidden, #levelPick.hidden{ display:none; }
-  #levelPick{ position:fixed; inset:0; z-index:90; background:linear-gradient(180deg,#FFF0F5 0%, #E9F7FF 100%);
-    display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; padding:24px; }
-  #levelPick .msg{ font-size:30px; font-weight:900; color:#6b3f55; margin-bottom:6px; }
-  #levelPick .sub{ font-size:17px; color:#9c6f89; margin-bottom:24px; }
-  .lvRow{ display:flex; gap:18px; flex-wrap:wrap; justify-content:center; }
-  .lvBtn{ border:none; background:#fff; border-radius:24px; width:150px; padding:18px 10px; font-size:22px; font-weight:900; color:#6b3f55;
-    box-shadow:0 6px 14px rgba(0,0,0,0.12); display:flex; flex-direction:column; align-items:center; gap:4px; cursor:pointer; }
-  .lvBtn span{ font-size:52px; }
-  .lvBtn small{ font-size:13px; font-weight:700; color:#9c6f89; }
-  .lvBtn:active{ transform:translateY(3px); }
-  .opt{ cursor:pointer; }
-  @media (min-width: 700px) and (min-height: 600px){
-    #question{ font-size:30px; } #questionRow{ max-width:760px; }
-    #options{ max-width:760px; gap:24px; }
-    .opt{ width:180px; height:190px; border-radius:28px; }
-    .opt .em{ font-size:84px; } .opt .lb{ font-size:18px; } .opt .lb.big{ font-size:28px; }
-    #speakBtn{ width:52px; height:52px; font-size:24px; }
+  #celebration{ z-index:100; background:var(--paper); }
+  #levelPick{ z-index:90; }
+  .sheet{ width:min(560px,100%); padding:clamp(18px,4vmin,34px); display:flex; flex-direction:column; align-items:center; gap:14px; margin:auto; }
+  .sheet .big{ font-size:clamp(56px,14vmin,96px); line-height:1; font-family:var(--font-emoji); animation:jm-bob 2.4s ease-in-out infinite; }
+  .sheet .msg{ font-size:clamp(30px,7vmin,48px); }
+  .sheet .sub{ font-size:clamp(17px,3vmin,22px); color:var(--ink-2); font-weight:600; margin-top:-6px; }
+  .lvRow{ display:flex; gap:14px; width:100%; }
+  .lvBtn{
+    --c:var(--mint);
+    flex:1; min-height:150px; padding:14px 8px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6px; cursor:pointer;
+    font:400 clamp(24px,5vmin,32px)/1.05 var(--font-display); color:var(--ink); background:var(--c);
+    border:var(--bw) solid var(--ink); border-radius:var(--r-l);
+    box-shadow:var(--sh), inset 0 -6px 0 rgba(0,0,0,.13), inset 0 3px 0 rgba(255,255,255,.38);
+    transition:transform var(--t-press) var(--ease-out);
+    animation:jm-in 320ms var(--ease-out) backwards; animation-delay:calc(var(--i,0) * 70ms);
   }
-  #celebration .msg{ font-size:26px; font-weight:900; color:#6b3f55; margin-bottom:10px; }
-  #celebration .sub{ font-size:16px; color:#9c6f89; margin-bottom:22px; }
-  #playAgainBtn{
-    border:none; background:#FF8FB1; color:#fff; font-weight:800; font-size:17px;
-    padding:14px 30px; border-radius:30px; box-shadow:0 6px 14px rgba(255,143,177,0.5);
+  .lvBtn[data-l="hard"]{ --c:var(--grape); color:#fff; }
+  .lvBtn[data-l="hard"] small{ color:#fff; }
+  .lvBtn span{ font-size:clamp(52px,12vmin,78px); line-height:1.05; font-family:var(--font-emoji); }
+  .lvBtn small{ font:600 15px/1.2 var(--font); color:var(--ink); }
+  .lvBtn:active{ transform:translateY(4px); }
+  #playAgainBtn{ min-height:60px; font-size:24px; width:100%; }
+  .pills{ display:flex; gap:10px; flex-wrap:wrap; justify-content:center; }
+
+  @media (hover:hover) and (pointer:fine){
+    .opt:hover,.lvBtn:hover{ transform:translateY(-2px); }
+    .opt:active,.lvBtn:active{ transform:translateY(4px); }
   }
+  @media (orientation:portrait){
+    #card{ flex-direction:column; text-align:center; }
+    #qWrap{ align-items:center; }
+    #mascot{ width:clamp(80px,17dvh,150px); height:clamp(80px,17dvh,150px); font-size:clamp(50px,11dvh,100px); }
+  }
+  @media (max-height:520px){ .deco{ display:none; } }
+  @media (orientation:landscape) and (min-width:640px){
+    #main{ display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); align-content:center; align-items:center; gap:clamp(12px,3vw,32px); }
+    #card{ flex-direction:column; text-align:center; }
+    #qWrap{ align-items:center; }
+    #options{ gap:clamp(8px,2dvh,16px); }
+  }
+  @media (max-height:480px) and (orientation:landscape){
+    #header{ padding-top:max(6px,var(--sa-t)); } #barRow{ padding-top:2px; } #bar{ height:20px; }
+    #mascot{ width:clamp(48px,22dvh,90px); height:clamp(48px,22dvh,90px); font-size:clamp(30px,14dvh,60px); }
+    #question{ font-size:clamp(18px,6dvh,26px); }
+    .opt{ min-height:clamp(52px,17dvh,70px); }
+    .opt .em{ font-size:clamp(30px,12dvh,44px); } .opt .lb{ font-size:clamp(18px,6dvh,26px); }
+    .sheet{ flex-direction:row; flex-wrap:wrap; justify-content:center; gap:8px 16px; padding:12px; }
+    .lvBtn{ min-height:110px; } .lvRow{ flex-basis:100%; }
+  }
+  .spark{ position:fixed; z-index:40; width:16px; height:16px; margin:-8px 0 0 -8px; border:2px solid var(--ink); border-radius:50%; pointer-events:none; animation:spark 700ms var(--ease-out) forwards; }
+  @keyframes spark{ from{ transform:translate(0,0) scale(1); opacity:1; } to{ transform:translate(var(--dx),var(--dy)) scale(.4); opacity:0; } }
   .confetti{
-    position:absolute; top:-20px; width:10px; height:16px; border-radius:3px;
-    animation: fall linear forwards;
+    position:absolute; top:-20px; width:12px; height:18px; border-radius:4px; border:2px solid var(--ink); pointer-events:none;
+    animation:fall linear forwards;
   }
-  @keyframes fall{
-    to{ transform: translateY(115vh) rotate(400deg); opacity:0.9; }
-  }
+  @keyframes fall{ to{ transform:translateY(115vh) rotate(400deg); opacity:.9; } }
 </style>
 </head>
-<body>
+<body class="jm-bg">
+<span class="deco a" aria-hidden="true">▲</span>
+<span class="deco b" aria-hidden="true">●</span>
+<span class="deco c" aria-hidden="true">★</span>
 <div id="app">
   <div id="header">
-    <div id="title">Trivia Divertida</div>
-    <div id="progress">0/12</div>
-    <button id="resetBtn">🔄</button>
+    <div id="title" class="jm-title">Trivia Divertida</div>
+    <div id="progress" class="jm-pill pill" aria-live="polite">⭐ 0/12</div>
+    <div id="streak" class="jm-pill pill" aria-label="Racha">🔥 0</div>
+    <button id="resetBtn" class="jm-btn ghost icon" aria-label="Cambiar de nivel">🔄</button>
   </div>
+  <div id="barRow"><div id="bar" class="jm-bar" style="--p:0"><i></i></div></div>
   <div id="main">
-    <div id="questionRow">
-      <div id="question">Cargando...</div>
-      <button id="speakBtn">🔊</button>
+    <div id="card" class="jm-panel">
+      <div id="mascot" aria-hidden="true">🦉</div>
+      <div id="qWrap">
+        <div id="question" class="jm-title">Cargando...</div>
+        <button id="speakBtn" class="jm-btn sky icon" aria-label="Escuchar la pregunta">🔊</button>
+      </div>
     </div>
     <div id="options"></div>
   </div>
 </div>
+<div id="praise" aria-hidden="true"></div>
 
-<div id="levelPick">
-  <div class="msg">❓ Trivia Divertida</div>
-  <div class="sub">¿Cuál querés jugar?</div>
-  <div class="lvRow">
-    <button class="lvBtn" data-l="easy"><span>🐣</span>Fácil<small>12 preguntas</small></button>
-    <button class="lvBtn" data-l="hard"><span>🦉</span>Difícil<small>28 preguntas</small></button>
+<div id="levelPick" class="jm-bg">
+  <div class="sheet jm-panel">
+    <div class="big">❓</div>
+    <div class="msg jm-title">Trivia Divertida</div>
+    <div class="sub">¿Cuál querés jugar?</div>
+    <div class="lvRow">
+      <button class="lvBtn" data-l="easy" style="--i:1"><span>🐣</span>Fácil<small>12 preguntas</small></button>
+      <button class="lvBtn" data-l="hard" style="--i:2"><span>🦉</span>Difícil<small>28 preguntas</small></button>
+    </div>
   </div>
 </div>
 
-<div id="celebration" class="hidden">
-  <div class="msg">🎉 ¡Genial! 🎉</div>
-  <div class="sub">Respondiste toda la trivia</div>
-  <button id="playAgainBtn">Jugar de nuevo</button>
+<div id="celebration" class="jm-bg hidden">
+  <div class="sheet jm-panel">
+    <div class="big">🏆</div>
+    <div class="msg jm-title">¡Genial!</div>
+    <div class="sub">Respondiste toda la trivia</div>
+    <div class="pills"><span class="jm-pill" id="finalStars">⭐ 0</span><span class="jm-pill" id="finalStreak">🔥 0</span></div>
+    <button id="playAgainBtn" class="jm-btn sun">Jugar de nuevo</button>
+  </div>
 </div>
 
 <script>
@@ -231,11 +313,19 @@
   const optionsEl = document.getElementById('options');
   const progressEl = document.getElementById('progress');
   const celebration = document.getElementById('celebration');
+  const streakEl = document.getElementById('streak');
+  const barEl = document.getElementById('bar');
+  const mascotEl = document.getElementById('mascot');
+  const praiseEl = document.getElementById('praise');
+  const SYMS = ['▲','●','■','★'];
+  const PRAISE = ['¡Muy bien!','¡Genial!','¡Eso es!','¡Bravo!','¡Sí!'];
+  let streak = 0, bestStreak = 0, missed = false, mascotT = 0;
 
   let order = [];
   let pos = 0;
   let answered = 0;
   let locked = false;
+  let nextT = 0, speakT = 0;
 
   function shuffle(arr){
     const a = arr.slice();
@@ -295,26 +385,48 @@
     }catch(e){}
   }
 
+  function bump(el){ el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); }
   function updateProgress(){
-    progressEl.textContent = answered + '/' + questions.length;
+    progressEl.textContent = '⭐ ' + answered + '/' + questions.length;
+    streakEl.textContent = '🔥 ' + streak;
+    barEl.style.setProperty('--p', questions.length ? answered / questions.length : 0);
+  }
+  function setMascot(face, cls){
+    clearTimeout(mascotT);
+    mascotEl.textContent = face;
+    mascotEl.className = cls || '';
+    if(cls) mascotT = setTimeout(() => { mascotEl.className = ''; }, 600);
+  }
+  function showPraise(){
+    praiseEl.textContent = PRAISE[Math.floor(Math.random()*PRAISE.length)];
+    praiseEl.classList.remove('show'); void praiseEl.offsetWidth; praiseEl.classList.add('show');
   }
 
   function loadQuestion(){
     locked = false;
+    missed = false;
+    optionsEl.classList.remove('done');
+    setMascot(questions === HARD ? '🦉' : '🐣');
     const item = questions[order[pos]];
     questionEl.textContent = item.q;
-    optionsEl.innerHTML = '';
-    const opts = shuffle(item.opts);
-    opts.forEach(o => {
+    const frag = document.createDocumentFragment();
+    shuffle(item.opts).forEach((o, i) => {
       const card = document.createElement('div');
       card.className = 'opt';
-      card.innerHTML = o.e
-        ? '<div class="em">'+o.e+'</div><div class="lb">'+o.l+'</div>'
-        : '<div class="lb big">'+o.l+'</div>';
+      card.setAttribute('role', 'button');
+      card.setAttribute('tabindex', '0');
+      card.dataset.s = i;
+      card.style.setProperty('--i', i);
+      card.innerHTML = '<span class="sym" aria-hidden="true">'+SYMS[i]+'</span>'
+        + (o.e ? '<span class="em">'+o.e+'</span>' : '')
+        + '<span class="lb">'+o.l+'</span><span class="tick" aria-hidden="true">✔️</span>';
       card.addEventListener('pointerdown', () => onAnswer(card, o));
-      optionsEl.appendChild(card);
+      card.addEventListener('keydown', e => { if(e.key === 'Enter' || e.key === ' '){ e.preventDefault(); onAnswer(card, o); } });
+      frag.appendChild(card);
     });
-    setTimeout(() => speak(item.q), 250);
+    optionsEl.replaceChildren(frag);
+    clearTimeout(speakT);
+    speakT = setTimeout(() => speak(item.q), 250);
   }
 
   function onAnswer(card, opt){
@@ -323,16 +435,45 @@
     if(opt.ok){
       locked = true;
       card.classList.add('correct');
+      optionsEl.classList.add('done');
       answered++;
+      if(!missed){ streak++; if(streak > bestStreak) bestStreak = streak; bump(streakEl); }
       updateProgress();
+      bump(progressEl);
+      setMascot('🥳', 'cheer');
+      showPraise();
+      burst(card);
       playSuccess();
       speak('¡Correcto! ' + opt.l);
-      setTimeout(nextQuestion, 1500);
+      nextT = setTimeout(nextQuestion, 1500);
     } else {
-      card.classList.add('wrong');
+      card.classList.remove('wrong');
+      void card.offsetWidth;
+      card.classList.add('wrong', 'nope');
+      if(!missed || streak){ missed = true; streak = 0; updateProgress(); }
+      setMascot('😮', 'oops');
       playSoft();
       setTimeout(() => card.classList.remove('wrong'), 400);
     }
+  }
+
+  function burst(card){
+    const r = card.getBoundingClientRect();
+    const cx = r.left + r.width/2, cy = r.top + r.height/2;
+    const colors = ['#ff6b5e','#ffc53d','#3ddba7','#4db8ff','#9b6bff','#ff8cc6'];
+    const frag = document.createDocumentFragment();
+    for(let i=0;i<12;i++){
+      const p = document.createElement('i');
+      const a = Math.random()*Math.PI*2, d = 70 + Math.random()*110;
+      p.className = 'spark';
+      p.style.left = cx + 'px'; p.style.top = cy + 'px';
+      p.style.background = colors[i % colors.length];
+      p.style.setProperty('--dx', Math.cos(a)*d + 'px');
+      p.style.setProperty('--dy', Math.sin(a)*d + 'px');
+      p.addEventListener('animationend', () => p.remove(), {once:true});
+      frag.appendChild(p);
+    }
+    document.body.appendChild(frag);
   }
 
   function nextQuestion(){
@@ -345,36 +486,41 @@
   }
 
   function showCelebration(){
+    document.getElementById('finalStars').textContent = '⭐ ' + answered + '/' + questions.length;
+    document.getElementById('finalStreak').textContent = '🔥 Racha ' + bestStreak;
     celebration.classList.remove('hidden');
     launchConfetti();
     speak('¡Genial! Respondiste toda la trivia');
   }
 
   function launchConfetti(){
-    const colors = ['#FF8FB1','#FFD966','#7ED957','#5DC7F0','#9B8CFF','#F2A93B'];
-    for(let i=0;i<50;i++){
+    const colors = ['#ff6b5e','#ffc53d','#3ddba7','#4db8ff','#9b6bff','#ff8cc6'];
+    const frag = document.createDocumentFragment();
+    for(let i=0;i<40;i++){
       const c = document.createElement('div');
       c.className = 'confetti';
       c.style.left = (Math.random()*100) + 'vw';
       c.style.background = colors[Math.floor(Math.random()*colors.length)];
       c.style.animationDuration = (2 + Math.random()*1.5) + 's';
       c.style.animationDelay = (Math.random()*0.6) + 's';
-      celebration.appendChild(c);
-      setTimeout(() => c.remove(), 4000);
+      c.addEventListener('animationend', () => c.remove(), {once:true});
+      frag.appendChild(c);
     }
+    celebration.appendChild(frag);
   }
 
   function buildGame(){
     order = shuffle(questions.map((_, i) => i));
     pos = 0;
     answered = 0;
+    streak = 0; bestStreak = 0;
     updateProgress();
     celebration.classList.add('hidden');
     loadQuestion();
   }
 
   const levelPick = document.getElementById('levelPick');
-  function pickLevel(){ celebration.classList.add('hidden'); levelPick.classList.remove('hidden'); try{ speechSynthesis.cancel(); }catch(e){} }
+  function pickLevel(){ clearTimeout(nextT); clearTimeout(mascotT); praiseEl.classList.remove('show'); clearTimeout(speakT); celebration.querySelectorAll('.confetti').forEach(c => c.remove()); celebration.classList.add('hidden'); levelPick.classList.remove('hidden'); try{ speechSynthesis.cancel(); }catch(e){} }
   document.querySelectorAll('.lvBtn').forEach(b => b.addEventListener('click', () => {
     questions = b.dataset.l === 'hard' ? HARD : EASY;
     levelPick.classList.add('hidden');

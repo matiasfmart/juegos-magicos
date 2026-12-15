@@ -2,428 +2,335 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="manifest" href="../manifest.webmanifest">
 <link rel="icon" href="../icons/icon-192.png">
 <link rel="apple-touch-icon" href="../icons/icon-192.png">
 <title>Burbujas Mágicas</title>
 
-<meta name="theme-color" content="#0a0820">
+<meta name="theme-color" content="#fff3d6">
+<meta name="color-scheme" content="light">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Burbujas">
+<link rel="stylesheet" href="../assets/tema.css">
 
 <style>
-  *{ box-sizing:border-box; -webkit-tap-highlight-color:transparent; -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; }
   html,body{
     margin:0; padding:0; width:100%; height:100%; overflow:hidden;
-    background:#0a0820;
-    touch-action:none;
-    position:fixed; inset:0;
-    overscroll-behavior:none;
+    position:fixed; inset:0; touch-action:none;
+    -webkit-user-select:none; user-select:none; -webkit-touch-callout:none;
   }
-  canvas{ position:fixed; inset:0; width:100%; height:100%; display:block; touch-action:none; }
+  body{ background:#a6defc; }
+  canvas{ position:fixed; display:block; touch-action:none; }
+  #bg{ inset:0; width:100%; height:100%; pointer-events:none; }
+  /* nubes: se pintan una vez en un lienzo del doble de ancho y solo se desplazan con transform */
+  .clouds{ top:0; left:0; width:200%; height:100%; pointer-events:none; will-change:transform; }
+  @keyframes drift{ from{ transform:translateX(0) } to{ transform:translateX(-50%) } }
+  #cl1{ animation:drift 140s linear infinite; }
+  #cl2{ animation:drift 80s linear infinite; }
+  #c{ inset:0; width:100%; height:100%; }
+
+  #hud{
+    position:fixed; z-index:5; pointer-events:none;
+    top:calc(10px + var(--sa-t)); right:calc(10px + var(--sa-r));
+  }
+  #hud .jm-pill{ font-size:clamp(22px,5vmin,34px); min-height:48px; padding:.2em .9em; }
+  #hud .em{ font-size:1.25em; line-height:1; font-family:var(--font-emoji); }
+  #hud .jm-pill.pop{ animation:jm-pop 260ms var(--ease-out); }
+  #hint{
+    position:fixed; z-index:5; pointer-events:none; left:50%; bottom:calc(18px + var(--sa-b));
+    transform:translateX(-50%); white-space:nowrap;
+    transition:opacity 500ms var(--ease-out);
+  }
+  #hint .jm-pill{ font-size:clamp(20px,4.6vmin,30px); min-height:52px; padding:.25em 1em; background:var(--sun); animation:jm-bob 1.8s ease-in-out infinite; }
+  #hint.off{ opacity:0; }
 </style>
 </head>
 <body>
+<canvas id="bg"></canvas>
+<canvas id="cl1" class="clouds"></canvas>
+<canvas id="cl2" class="clouds"></canvas>
 <canvas id="c"></canvas>
+<div id="hud"><span class="jm-pill" id="score"><span class="em">🫧</span><span id="n">0</span></span></div>
+<div id="hint"><span class="jm-pill">👆 ¡Tocá las burbujas!</span></div>
 
 <script>
 (function(){
   const canvas = document.getElementById('c');
   const ctx = canvas.getContext('2d');
-  let W = 0, H = 0, DPR = 1;
+  const bgc = document.getElementById('bg'), cl1 = document.getElementById('cl1'), cl2 = document.getElementById('cl2');
+  const scoreEl = document.getElementById('score'), nEl = document.getElementById('n'), hint = document.getElementById('hint');
+  let W = 0, H = 0, DPR = 1, popped = 0;
 
+  const INK = '#2a1b4d';
+  const PALETTE = ['#ff6b5e', '#ffc53d', '#3ddba7', '#4db8ff', '#9b6bff', '#ff9f43', '#ff8cc6', '#a8e05f', '#ffffff'];
+  const NC = PALETTE.length;
+  const TAU = Math.PI * 2;
+  const MAX_PARTICLES = 320;
+
+  const rand = (a, b) => a + Math.random() * (b - a);
+  const rgb = hex => { const n = parseInt(hex.slice(1), 16); return (n >> 16 & 255) + ',' + (n >> 8 & 255) + ',' + (n & 255); };
+  const RGB = PALETTE.map(rgb);
+
+  // ---------- Sprites prerenderizados (estilo dibujo animado) ----------
+  const SP = 256, SR = 88;
+  function mkCanvas(w, h){ const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
+  const bubbleSprites = PALETTE.map((hex, i) => {
+    const c = mkCanvas(SP, SP), g = c.getContext('2d'), R = SR;
+    g.translate(SP / 2, SP / 2);
+    g.fillStyle = 'rgba(' + RGB[i] + ',0.82)';
+    g.beginPath(); g.arc(0, 0, R, 0, TAU); g.fill();
+    // "canto" más claro abajo a la derecha, plano
+    g.fillStyle = 'rgba(255,255,255,0.28)';
+    g.beginPath(); g.arc(0, 0, R * 0.8, 0.1 * Math.PI, 0.62 * Math.PI); g.arc(0, 0, R * 0.62, 0.62 * Math.PI, 0.1 * Math.PI, true); g.fill();
+    g.lineWidth = 5; g.strokeStyle = INK;
+    g.beginPath(); g.arc(0, 0, R, 0, TAU); g.stroke();
+    g.fillStyle = '#fff';
+    g.beginPath(); g.ellipse(-R * 0.4, -R * 0.42, R * 0.22, R * 0.13, -0.75, 0, TAU); g.fill();
+    g.beginPath(); g.arc(-R * 0.12, -R * 0.62, R * 0.07, 0, TAU); g.fill();
+    return c;
+  });
+  const STAR = new Path2D();
+  for(let i = 0; i < 10; i++){
+    const rr = i % 2 === 0 ? 1 : 0.5, a = (i / 10) * TAU - Math.PI / 2;
+    const px = Math.cos(a) * rr, py = Math.sin(a) * rr;
+    if(i === 0) STAR.moveTo(px, py); else STAR.lineTo(px, py);
+  }
+  STAR.closePath();
+
+  // ---------- Escenario: sol, colinas y nubes (se pinta solo al cambiar el tamaño) ----------
+  function cloud(g, x, y, s){
+    const parts = [[0, 0, 1], [0.95, 0.18, 0.78], [-0.95, 0.22, 0.72], [0.42, -0.5, 0.82], [-0.38, -0.34, 0.7]];
+    for(let pass = 0; pass < 2; pass++){
+      g.fillStyle = pass ? '#fff' : INK;
+      const grow = pass ? 0 : 4;
+      g.beginPath();
+      for(const p of parts){ g.moveTo(x + p[0] * s + p[2] * s * 0.5 + grow, y + p[1] * s); g.arc(x + p[0] * s, y + p[1] * s, p[2] * s * 0.5 + grow, 0, TAU); }
+      g.fill();
+      g.beginPath();
+      const x0 = x - 1.25 * s, w = 2.5 * s, y0 = y + 0.2 * s, h = 0.4 * s;
+      g.roundRect ? g.roundRect(x0 - grow, y0 - grow * 0.2, w + grow * 2, h + grow, h / 2) : g.rect(x0 - grow, y0, w + grow * 2, h + grow);
+      g.fill();
+    }
+  }
+  function paintClouds(c, n, sMin, sMax, yMin, yMax, alpha){
+    c.width = Math.max(2, Math.floor(W * 2)); c.height = Math.max(1, Math.floor(H));
+    const g = c.getContext('2d');
+    g.globalAlpha = alpha;
+    const base = [];
+    for(let i = 0; i < n; i++) base.push([ (i + rand(0.1, 0.9)) / n * W, rand(yMin, yMax) * H, rand(sMin, sMax) ]);
+    for(const b of base){ cloud(g, b[0], b[1], b[2]); cloud(g, b[0] + W, b[1], b[2]); }
+  }
+  function paintBg(){
+    bgc.width = Math.floor(W * DPR); bgc.height = Math.floor(H * DPR);
+    const g = bgc.getContext('2d');
+    g.setTransform(DPR, 0, 0, DPR, 0, 0);
+    // sol
+    const sr = Math.min(W, H) * 0.1, sx = W * 0.76, sy = Math.max(sr + 70, H * 0.17);
+    g.strokeStyle = INK; g.lineWidth = 4; g.lineCap = 'round';
+    g.beginPath();
+    for(let i = 0; i < 12; i++){ const a = i * TAU / 12; g.moveTo(sx + Math.cos(a) * sr * 1.3, sy + Math.sin(a) * sr * 1.3); g.lineTo(sx + Math.cos(a) * sr * 1.65, sy + Math.sin(a) * sr * 1.65); }
+    g.stroke();
+    g.fillStyle = '#ffc53d'; g.beginPath(); g.arc(sx, sy, sr, 0, TAU); g.fill(); g.stroke();
+    // colinas
+    const hills = [['#6fcf6a', 0.1, 0.9, 0.12], ['#a8e05f', 0.09, 0.5, 0.07]];
+    g.lineWidth = 4; g.lineJoin = 'round';
+    hills.forEach((h, k) => {
+      g.fillStyle = h[0]; g.beginPath(); g.moveTo(-5, H + 5);
+      const base = H * (1 - h[1]);
+      for(let x = -5; x <= W + 5; x += 8) g.lineTo(x, base - Math.sin(x / W * Math.PI * (2 + k) + k * 2) * H * h[3] * 0.5);
+      g.lineTo(W + 5, H + 5); g.closePath(); g.fill(); g.stroke();
+    });
+    // florcitas
+    const fl = ['#ff6b5e', '#ffc53d', '#ff8cc6', '#fff'];
+    for(let i = 0; i < Math.round(W / 70); i++){
+      const x = rand(10, W - 10), y = H - rand(4, H * 0.06);
+      g.fillStyle = fl[i % 4]; g.lineWidth = 2.5;
+      g.beginPath(); g.arc(x, y, 6, 0, TAU); g.fill(); g.stroke();
+    }
+  }
   function resize(){
     DPR = Math.min(window.devicePixelRatio || 1, 2);
-    W = window.innerWidth;
-    H = window.innerHeight;
-    canvas.width = Math.floor(W * DPR);
-    canvas.height = Math.floor(H * DPR);
-    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    W = window.innerWidth; H = window.innerHeight;
+    canvas.width = Math.floor(W * DPR); canvas.height = Math.floor(H * DPR);
+    paintBg();
+    const s = Math.min(W, H);
+    paintClouds(cl1, 4, s * 0.08, s * 0.13, 0.08, 0.45, 1);
+    paintClouds(cl2, 3, s * 0.11, s * 0.18, 0.3, 0.7, 1);
   }
   window.addEventListener('resize', resize);
   resize();
 
-  const PALETTE = [
-    '#FF4D8D', '#FF9F1C', '#FFD60A', '#3DDC84',
-    '#2EC4FF', '#7B6CFF', '#C77DFF', '#FF6B6B', '#00E5C3'
-  ];
-
-  const rand = (a, b) => a + Math.random() * (b - a);
-  const pick = arr => arr[Math.floor(Math.random() * arr.length)];
-
-  // ---------- Fondo: estrellas titilantes ----------
-  const stars = [];
-  function makeStars(){
-    stars.length = 0;
-    const n = Math.floor((W * H) / 9000);
-    for(let i = 0; i < n; i++){
-      stars.push({
-        x: Math.random() * W,
-        y: Math.random() * H,
-        r: rand(0.6, 2.0),
-        ph: Math.random() * Math.PI * 2,
-        sp: rand(0.6, 2.2)
-      });
-    }
-  }
-  makeStars();
-  window.addEventListener('resize', makeStars);
-
-  // luces suaves de fondo que se mueven lento
-  const glows = [
-    {c:'#3a1c8f', x:0.2, y:0.3, r:0.55, sx:0.00007, sy:0.00005, p:0},
-    {c:'#0b5a9a', x:0.8, y:0.7, r:0.6, sx:0.00005, sy:0.00008, p:2},
-    {c:'#8a1c6b', x:0.5, y:0.9, r:0.5, sx:0.00009, sy:0.00006, p:4}
-  ];
-
   // ---------- Burbujas ----------
   const bubbles = [];
-  // cantidad de burbujas según la pantalla (en PC no se amontonan)
-  const TARGET = () => Math.max(8, Math.min(14, Math.round(Math.min(W, H * 1.3) / 55)));
+  const TARGET = () => Math.max(7, Math.min(13, Math.round(Math.min(W, H * 1.3) / 55)));
 
-  function spawnBubble(fromBottom, atX, atY){
+  function spawnBubble(fromBottom){
     const minDim = Math.min(W, H);
-    const r = rand(minDim * 0.09, minDim * 0.16);
-    const b = {
-      r,
-      x: atX !== undefined ? atX : rand(r, W - r),
-      y: atY !== undefined ? atY : (fromBottom ? H + r + rand(0, 160) : rand(r, H - r)),
-      baseX: 0,
-      vy: rand(28, 62),
-      amp: rand(14, 40),
-      freq: rand(0.5, 1.3),
-      ph: rand(0, Math.PI * 2),
-      wob: rand(1.6, 3.2),
-      wobPh: rand(0, Math.PI * 2),
-      color: pick(PALETTE),
-      born: performance.now(),
-      grow: 0,
-      alive: true
-    };
-    b.baseX = b.x;
-    bubbles.push(b);
-    return b;
+    const r = rand(minDim * 0.1, minDim * 0.17);
+    const x = rand(r, W - r);
+    bubbles.push({
+      r, x, baseX: x,
+      y: fromBottom ? H + r + rand(0, 160) : rand(r, H - r),
+      vy: rand(28, 62), amp: rand(14, 40), freq: rand(0.5, 1.3),
+      ph: rand(0, TAU), wob: rand(1.6, 3.2), wobPh: rand(0, TAU),
+      ci: Math.floor(Math.random() * NC), grow: 0
+    });
   }
-
   for(let i = 0; i < TARGET(); i++) spawnBubble(false);
 
   // ---------- Partículas / efectos ----------
+  // tipos: 0 punto, 1 estrella, 2 confeti
   const particles = [];
   const rings = [];
-  const flashes = [];
 
-  function hexToRgb(hex){
-    const n = parseInt(hex.slice(1), 16);
-    return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
-  }
-  function rgba(hex, a){
-    const [r,g,b] = hexToRgb(hex);
-    return 'rgba('+r+','+g+','+b+','+a+')';
+  function addP(type, x, y, vx, vy, r, dur, ci, g, rot, vr){
+    if(particles.length >= MAX_PARTICLES) return;
+    particles.push({type, x, y, vx, vy, r, life:0, dur, ci, g, rot: rot || 0, vr: vr || 0});
   }
 
   function popBubble(b){
-    b.alive = false;
-    const col = b.color;
-
-    // anillos expansivos
-    rings.push({x:b.x, y:b.y, r:b.r * 0.8, max:b.r * 2.6, life:0, dur:0.7, color:col, w:6});
-    rings.push({x:b.x, y:b.y, r:b.r * 0.5, max:b.r * 1.8, life:0, dur:0.55, color:'#ffffff', w:3});
-
-    // destello
-    flashes.push({x:b.x, y:b.y, r:b.r * 2.2, life:0, dur:0.35, color:col});
-
-    // chispas redondas (gotas de la burbuja)
-    const n = 26;
-    for(let i = 0; i < n; i++){
-      const a = (i / n) * Math.PI * 2 + rand(-0.2, 0.2);
-      const sp = rand(140, 460);
-      particles.push({
-        type:'dot', x:b.x + Math.cos(a) * b.r * 0.7, y:b.y + Math.sin(a) * b.r * 0.7,
-        vx:Math.cos(a) * sp, vy:Math.sin(a) * sp,
-        r:rand(3, 9), life:0, dur:rand(0.7, 1.3),
-        color: Math.random() < 0.3 ? '#ffffff' : col, g:rand(80, 220)
-      });
+    const i = bubbles.indexOf(b);
+    if(i >= 0) bubbles.splice(i, 1);
+    const ci = b.ci;
+    rings.push({x:b.x, y:b.y, r:b.r * 0.8, max:b.r * 2.2, life:0, dur:0.5, w:6});
+    for(let k = 0; k < 12; k++){
+      const a = (k / 12) * TAU + rand(-0.2, 0.2), sp = rand(140, 400);
+      addP(0, b.x + Math.cos(a) * b.r * 0.7, b.y + Math.sin(a) * b.r * 0.7,
+        Math.cos(a) * sp, Math.sin(a) * sp, rand(4, 9), rand(0.6, 1.1), ci, rand(80, 220));
     }
-    // estrellitas de colores
-    for(let i = 0; i < 12; i++){
-      const a = rand(0, Math.PI * 2);
-      const sp = rand(120, 380);
-      particles.push({
-        type:'star', x:b.x, y:b.y,
-        vx:Math.cos(a) * sp, vy:Math.sin(a) * sp - 60,
-        r:rand(8, 16), life:0, dur:rand(0.9, 1.6),
-        color: pick(PALETTE), g:rand(60, 160), rot:rand(0, Math.PI), vr:rand(-6, 6)
-      });
+    for(let k = 0; k < 7; k++){
+      const a = rand(0, TAU), sp = rand(120, 360);
+      addP(1, b.x, b.y, Math.cos(a) * sp, Math.sin(a) * sp - 60, rand(9, 16), rand(0.8, 1.4),
+        Math.floor(Math.random() * (NC - 1)), rand(60, 160), rand(0, Math.PI), rand(-6, 6));
     }
-    // confeti
-    for(let i = 0; i < 14; i++){
-      const a = rand(-Math.PI, 0);
-      const sp = rand(160, 420);
-      particles.push({
-        type:'conf', x:b.x, y:b.y,
-        vx:Math.cos(a) * sp, vy:Math.sin(a) * sp,
-        r:rand(5, 9), life:0, dur:rand(1.1, 1.9),
-        color: pick(PALETTE), g:rand(260, 420), rot:rand(0, Math.PI), vr:rand(-9, 9)
-      });
+    for(let k = 0; k < 7; k++){
+      const a = rand(-Math.PI, 0), sp = rand(160, 420);
+      addP(2, b.x, b.y, Math.cos(a) * sp, Math.sin(a) * sp, rand(5, 9), rand(1, 1.6),
+        Math.floor(Math.random() * (NC - 1)), rand(260, 420), rand(0, Math.PI), rand(-9, 9));
     }
-
-    // al explotar, nace otra burbuja desde abajo (siempre hay burbujas)
-    setTimeout(() => spawnBubble(true), 350);
+    popped++;
+    nEl.textContent = popped;
+    scoreEl.classList.remove('pop'); void scoreEl.offsetWidth; scoreEl.classList.add('pop');
+    if(popped === 1) hint.classList.add('off');
   }
 
   function ripple(x, y){
-    rings.push({x, y, r:6, max:70, life:0, dur:0.6, color:'#ffffff', w:3});
-    for(let i = 0; i < 6; i++){
-      const a = rand(0, Math.PI * 2);
-      const sp = rand(40, 130);
-      particles.push({
-        type:'dot', x, y, vx:Math.cos(a) * sp, vy:Math.sin(a) * sp,
-        r:rand(2, 5), life:0, dur:rand(0.5, 0.9), color:pick(PALETTE), g:0
-      });
-    }
+    rings.push({x, y, r:6, max:70, life:0, dur:0.5, w:3});
   }
 
   // ---------- Entrada táctil ----------
-  function onDown(e){
+  canvas.addEventListener('pointerdown', e => {
     e.preventDefault();
     const x = e.clientX, y = e.clientY;
     let best = null, bestD = Infinity;
     for(const b of bubbles){
-      if(!b.alive) continue;
       const d = Math.hypot(b.x - x, b.y - y);
-      // zona de toque generosa para manitos de 2 años
       if(d <= b.r * 1.25 && d < bestD){ best = b; bestD = d; }
     }
-    if(best){
-      popBubble(best);
-    } else {
-      ripple(x, y);
-    }
-  }
-  canvas.addEventListener('pointerdown', onDown, {passive:false});
+    if(best) popBubble(best); else ripple(x, y);
+    wake();
+  }, {passive:false});
 
-  // arrastrar el dedo también explota (más fácil para un bebé)
+  // arrastrar el dedo también explota
   canvas.addEventListener('pointermove', e => {
-    if(e.pressure === 0 && e.pointerType !== 'mouse') return;
-    if(e.pointerType === 'mouse' && e.buttons === 0) return;
+    if(e.pointerType === 'mouse' ? e.buttons === 0 : e.pressure === 0) return;
     const x = e.clientX, y = e.clientY;
     for(const b of bubbles){
-      if(b.alive && Math.hypot(b.x - x, b.y - y) <= b.r * 1.05){
-        popBubble(b);
-        break;
-      }
+      if(Math.hypot(b.x - x, b.y - y) <= b.r * 1.05){ popBubble(b); break; }
     }
   }, {passive:true});
 
   // ---------- Dibujo ----------
-  function drawBackground(t){
-    const g = ctx.createLinearGradient(0, 0, 0, H);
-    g.addColorStop(0, '#0a0820');
-    g.addColorStop(0.55, '#120a33');
-    g.addColorStop(1, '#1a0b3d');
-    ctx.fillStyle = g;
-    ctx.fillRect(0, 0, W, H);
-
-    ctx.globalCompositeOperation = 'lighter';
-    for(const gl of glows){
-      const gx = (gl.x + Math.sin(t * gl.sx * 1000 + gl.p) * 0.15) * W;
-      const gy = (gl.y + Math.cos(t * gl.sy * 1000 + gl.p) * 0.12) * H;
-      const gr = gl.r * Math.max(W, H);
-      const rg = ctx.createRadialGradient(gx, gy, 0, gx, gy, gr);
-      rg.addColorStop(0, rgba(gl.c, 0.38));
-      rg.addColorStop(1, rgba(gl.c, 0));
-      ctx.fillStyle = rg;
-      ctx.fillRect(0, 0, W, H);
-    }
-    ctx.globalCompositeOperation = 'source-over';
-
-    for(const s of stars){
-      const a = 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(t * s.sp + s.ph));
-      ctx.fillStyle = 'rgba(255,255,255,'+a.toFixed(3)+')';
-      ctx.beginPath();
-      ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
-      ctx.fill();
-    }
-  }
-
   function drawBubble(b, t){
-    // squash & stretch + respiración
     const w = Math.sin(t * b.wob + b.wobPh);
-    const sx = 1 + w * 0.07;
-    const sy = 1 - w * 0.07;
     const pulse = 1 + Math.sin(t * 2.2 + b.ph) * 0.03;
     const pop = Math.max(0, Math.min(1, b.grow));
-    // entrada con rebote
     const ease = 1 - Math.pow(1 - pop, 3);
-    const back = ease + Math.sin(pop * Math.PI) * 0.12;
-    const R = Math.max(0.5, b.r * pulse * back);
-
-    ctx.save();
-    ctx.translate(b.x, b.y);
-    ctx.rotate(Math.sin(t * 0.8 + b.ph) * 0.12);
-    ctx.scale(sx, sy);
-
-    // halo brillante
-    ctx.globalCompositeOperation = 'lighter';
-    const halo = ctx.createRadialGradient(0, 0, R * 0.7, 0, 0, R * 1.55);
-    halo.addColorStop(0, rgba(b.color, 0.35));
-    halo.addColorStop(1, rgba(b.color, 0));
-    ctx.fillStyle = halo;
-    ctx.beginPath(); ctx.arc(0, 0, R * 1.55, 0, Math.PI * 2); ctx.fill();
-    ctx.globalCompositeOperation = 'source-over';
-
-    // cuerpo translúcido
-    const body = ctx.createRadialGradient(-R * 0.3, -R * 0.35, R * 0.1, 0, 0, R);
-    body.addColorStop(0, rgba(b.color, 0.55));
-    body.addColorStop(0.7, rgba(b.color, 0.38));
-    body.addColorStop(1, rgba(b.color, 0.85));
-    ctx.fillStyle = body;
-    ctx.beginPath(); ctx.arc(0, 0, R, 0, Math.PI * 2); ctx.fill();
-
-    // borde
-    ctx.lineWidth = Math.max(3, R * 0.045);
-    ctx.strokeStyle = 'rgba(255,255,255,0.75)';
-    ctx.stroke();
-
-    // brillo principal
-    ctx.fillStyle = 'rgba(255,255,255,0.85)';
-    ctx.beginPath();
-    ctx.ellipse(-R * 0.38, -R * 0.42, R * 0.2, R * 0.12, -0.7, 0, Math.PI * 2);
-    ctx.fill();
-    // brillo chico
-    ctx.fillStyle = 'rgba(255,255,255,0.6)';
-    ctx.beginPath(); ctx.arc(R * 0.42, R * 0.38, R * 0.07, 0, Math.PI * 2); ctx.fill();
-
-    // reflejo curvo inferior
-    ctx.strokeStyle = 'rgba(255,255,255,0.35)';
-    ctx.lineWidth = R * 0.05;
-    ctx.beginPath(); ctx.arc(0, 0, R * 0.78, 0.25 * Math.PI, 0.6 * Math.PI); ctx.stroke();
-
-    ctx.restore();
-  }
-
-  function drawStar(x, y, r, rot){
-    ctx.save();
-    ctx.translate(x, y);
-    ctx.rotate(rot);
-    ctx.beginPath();
-    for(let i = 0; i < 10; i++){
-      const rr = i % 2 === 0 ? r : r * 0.45;
-      const a = (i / 10) * Math.PI * 2 - Math.PI / 2;
-      const px = Math.cos(a) * rr, py = Math.sin(a) * rr;
-      if(i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
-    }
-    ctx.closePath();
-    ctx.fill();
-    ctx.restore();
+    const R = Math.max(0.5, b.r * pulse * (ease + Math.sin(pop * Math.PI) * 0.12));
+    const k = R / SR, rot = Math.sin(t * 0.8 + b.ph) * 0.12;
+    const cs = Math.cos(rot) * k * DPR, sn = Math.sin(rot) * k * DPR;
+    const sx = 1 + w * 0.07, sy = 1 - w * 0.07;
+    ctx.setTransform(cs * sx, sn * sx, -sn * sy, cs * sy, b.x * DPR, b.y * DPR);
+    ctx.drawImage(bubbleSprites[b.ci], -SP / 2, -SP / 2);
   }
 
   // ---------- Bucle ----------
-  let last = performance.now();
+  let last = performance.now(), raf = 0;
+  function wake(){ if(!raf && !document.hidden){ last = performance.now(); raf = requestAnimationFrame(frame); } }
   function frame(now){
     const dt = Math.max(0, Math.min(0.05, (now - last) / 1000));
     last = now;
     const t = now / 1000;
 
-    // actualizar burbujas
     for(const b of bubbles){
-      if(!b.alive) continue;
       b.y -= b.vy * dt;
       b.x = b.baseX + Math.sin(t * b.freq + b.ph) * b.amp;
       if(b.grow < 1) b.grow = Math.min(1, b.grow + dt * 1.6);
-
-      // estela de chispitas
-      if(Math.random() < dt * 5){
-        particles.push({
-          type:'dot', x:b.x + rand(-b.r * 0.4, b.r * 0.4), y:b.y + b.r * 0.9,
-          vx:rand(-12, 12), vy:rand(10, 40),
-          r:rand(1.5, 3.5), life:0, dur:rand(0.8, 1.4), color:b.color, g:-10
-        });
-      }
-      // si sale por arriba, reaparece desde abajo
       if(b.y < -b.r * 1.8){
         b.y = H + b.r + rand(20, 200);
         b.baseX = rand(b.r, W - b.r);
         b.grow = 0;
       }
     }
-    // limpiar muertas
-    for(let i = bubbles.length - 1; i >= 0; i--){
-      if(!bubbles[i].alive) bubbles.splice(i, 1);
-    }
     while(bubbles.length < TARGET()) spawnBubble(true);
 
-    // dibujar
-    drawBackground(t);
-
-    for(const f of flashes){
-      f.life += dt;
-    }
-    ctx.globalCompositeOperation = 'lighter';
-    for(const f of flashes){
-      const p = f.life / f.dur;
-      if(p >= 1) continue;
-      const rr = f.r * (0.6 + p);
-      const g = ctx.createRadialGradient(f.x, f.y, 0, f.x, f.y, rr);
-      g.addColorStop(0, 'rgba(255,255,255,'+(0.8 * (1 - p)).toFixed(3)+')');
-      g.addColorStop(0.4, rgba(f.color, 0.5 * (1 - p)));
-      g.addColorStop(1, rgba(f.color, 0));
-      ctx.fillStyle = g;
-      ctx.beginPath(); ctx.arc(f.x, f.y, rr, 0, Math.PI * 2); ctx.fill();
-    }
-    ctx.globalCompositeOperation = 'source-over';
-    for(let i = flashes.length - 1; i >= 0; i--) if(flashes[i].life >= flashes[i].dur) flashes.splice(i, 1);
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    ctx.clearRect(0, 0, W, H);
 
     for(const b of bubbles) drawBubble(b, t);
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
 
-    // anillos
+    ctx.strokeStyle = INK;
     for(let i = rings.length - 1; i >= 0; i--){
       const r = rings[i];
       r.life += dt;
       const p = r.life / r.dur;
-      if(p >= 1){ rings.splice(i, 1); continue; }
-      const e = 1 - Math.pow(1 - p, 2);
-      const rr = r.r + (r.max - r.r) * e;
+      if(p >= 1){ rings[i] = rings[rings.length - 1]; rings.pop(); continue; }
+      const e = 1 - (1 - p) * (1 - p);
       ctx.lineWidth = r.w * (1 - p) + 0.5;
-      ctx.strokeStyle = rgba(r.color, 0.9 * (1 - p));
-      ctx.beginPath(); ctx.arc(r.x, r.y, rr, 0, Math.PI * 2); ctx.stroke();
+      ctx.globalAlpha = 1 - p;
+      ctx.beginPath(); ctx.arc(r.x, r.y, r.r + (r.max - r.r) * e, 0, TAU); ctx.stroke();
     }
 
-    // partículas
+    const damp = 1 - dt * 1.2;
+    ctx.lineWidth = 0.28; // para las estrellas (ya escaladas)
     for(let i = particles.length - 1; i >= 0; i--){
       const p = particles[i];
       p.life += dt;
       const k = p.life / p.dur;
-      if(k >= 1){ particles.splice(i, 1); continue; }
-      p.vy += (p.g || 0) * dt;
-      p.vx *= (1 - dt * 1.2);
+      if(k >= 1){ particles[i] = particles[particles.length - 1]; particles.pop(); continue; }
+      p.vy += p.g * dt;
+      p.vx *= damp;
       p.x += p.vx * dt;
       p.y += p.vy * dt;
-      const alpha = 1 - k;
-      if(p.type === 'dot'){
-        ctx.fillStyle = rgba(p.color, alpha);
-        ctx.beginPath(); ctx.arc(p.x, p.y, p.r * (1 - k * 0.5), 0, Math.PI * 2); ctx.fill();
-      } else if(p.type === 'star'){
-        p.rot += p.vr * dt;
-        ctx.fillStyle = rgba(p.color, alpha);
-        drawStar(p.x, p.y, p.r * (1 - k * 0.3), p.rot);
+      ctx.globalAlpha = 1 - k * k;
+      ctx.fillStyle = PALETTE[p.ci];
+      if(p.type === 0){
+        ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(p.x, p.y, p.r * (1 - k * 0.5), 0, TAU); ctx.fill(); ctx.stroke();
       } else {
         p.rot += p.vr * dt;
-        ctx.save();
-        ctx.translate(p.x, p.y);
-        ctx.rotate(p.rot);
-        ctx.fillStyle = rgba(p.color, alpha);
-        ctx.fillRect(-p.r, -p.r * 0.5, p.r * 2, p.r);
-        ctx.restore();
+        const c = Math.cos(p.rot), s = Math.sin(p.rot);
+        const sz = p.type === 1 ? p.r * (1 - k * 0.3) : p.r;
+        ctx.setTransform(c * DPR, s * DPR, -s * DPR, c * DPR, p.x * DPR, p.y * DPR);
+        if(p.type === 1){ ctx.scale(sz, sz); ctx.lineWidth = 0.28; ctx.fill(STAR); ctx.stroke(STAR); }
+        else { ctx.lineWidth = 2; ctx.fillRect(-sz, -sz * 0.5, sz * 2, sz); ctx.strokeRect(-sz, -sz * 0.5, sz * 2, sz); }
+        ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
       }
     }
+    ctx.globalAlpha = 1;
 
-    requestAnimationFrame(frame);
+    raf = requestAnimationFrame(frame);
   }
-  requestAnimationFrame(frame);
+  raf = requestAnimationFrame(frame);
+
+  document.addEventListener('visibilitychange', () => {
+    if(document.hidden){ cancelAnimationFrame(raf); raf = 0; }
+    else wake();
+  });
 })();
 </script>
 <script src="comun.js" data-hold="1" data-pos="tl"></script>

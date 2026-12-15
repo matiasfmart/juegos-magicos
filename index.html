@@ -2,231 +2,310 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Juegos mágicos</title>
-<meta name="theme-color" content="#8b5cf6">
+<meta name="theme-color" content="#fff3d6">
+<meta name="color-scheme" content="light">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="preload" href="assets/lilita.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fredoka.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/tema.css">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Juegos">
 
 <style>
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-  html, body { width: 100%; height: 100%; overflow: hidden; background: #111827; font-family: "Arial Rounded MT Bold", "Nunito", system-ui, sans-serif; user-select: none; cursor: none; }
-  #stage { position: fixed; inset: 0; transition: background 0.6s; }
-  .item { position: absolute; transform: translate(-50%, -50%) scale(0.2); font-weight: 900; line-height: 1; pointer-events: none;
-          animation: pop 3.2s ease-out forwards; text-shadow: 0 8px 0 rgba(0,0,0,0.25); white-space: nowrap; }
+  html, body { width: 100%; height: 100%; overflow: hidden; }
+  body { -webkit-user-select: none; user-select: none; }
+
+  /* ---------- pantalla de inicio ---------- */
+  #start { position: fixed; inset: 0; z-index: 10; display: flex; flex-direction: column; overflow: hidden; }
+
+  /* cabecera: mascota + título + estrellas + ajustes */
+  .top { flex: none; display: flex; align-items: center; gap: 12px; max-width: 1100px; width: 100%; margin: 0 auto;
+         padding: calc(12px + var(--sa-t)) calc(16px + var(--sa-r)) 6px calc(16px + var(--sa-l)); }
+  .mascot { flex: none; width: 72px; height: 72px; animation: jm-bob 3.2s ease-in-out infinite; }
+  .hello { flex: 1; min-width: 0; }
+  .hello h1 { font-size: clamp(26px, 5.5vw, 44px); color: var(--ink); }
+  .hello h1 span { color: var(--coral); }
+  .bubble { position: relative; display: inline-block; margin-top: 6px; padding: 5px 12px; font-size: 15px; font-weight: 600;
+            background: var(--white); border: 3px solid var(--ink); border-radius: 14px; }
+  .bubble::before { content: ''; position: absolute; left: 18px; top: -9px; width: 12px; height: 12px; background: var(--white);
+                    border-left: 3px solid var(--ink); border-top: 3px solid var(--ink); transform: rotate(45deg); }
+  .topbtns { display: flex; align-items: center; gap: 10px; }
+  #starsHome { white-space: nowrap; }
+
+  /* mundos: una sola cuadrícula a la vez, sin scroll infinito */
+  .worlds { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch;
+            padding: 8px calc(16px + var(--sa-r)) 16px calc(16px + var(--sa-l)); }
+  .world { display: none; max-width: 1100px; margin: 0 auto; }
+  .world.on { display: block; }
+  .world h2 { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-family: var(--font-display); font-weight: 400; font-size: clamp(22px, 4vw, 32px); margin: 6px 0 14px; }
+  .age { font: 400 14px/1 var(--font-display); letter-spacing: .03em; color: var(--ink); background: var(--c); padding: 6px 12px; border: 3px solid var(--ink); border-radius: var(--r-pill); white-space: nowrap; }
+  .tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; padding-bottom: 8px; }
+  @media (min-width: 640px) { .tiles { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 20px; } }
+
+  .w-peques { --c: var(--coral); } .w-letras { --c: var(--sun); } .w-nums { --c: var(--mint); } .w-retos { --c: var(--grape); }
+
+  /* mosaico pegatina: el dibujo manda, el nombre va en una tira */
+  .tile { appearance: none; position: relative; display: flex; flex-direction: column; align-items: stretch; padding: 0; min-width: 0; cursor: pointer;
+          text-decoration: none; color: var(--ink); background: var(--c); border: 3px solid var(--ink); border-radius: 26px; box-shadow: 0 6px 0 var(--ink); overflow: hidden;
+          transition: transform var(--t-press) var(--ease-out); }
+  .tile:nth-child(odd) { transform: rotate(-1.2deg); } .tile:nth-child(even) { transform: rotate(1.2deg); }
+  .tile:active { transform: translateY(5px) rotate(0); }
+  .tile .art { position: relative; display: grid; place-items: center; aspect-ratio: 1.15; font-size: clamp(60px, 15vw, 92px); line-height: 1; font-family: var(--font-emoji);
+               background: radial-gradient(circle at 50% 46%, rgba(255,255,255,.75) 0 34%, transparent 35%), repeating-conic-gradient(rgba(255,255,255,.14) 0 15deg, transparent 15deg 30deg); }
+  .tile .art > span { display: block; filter: drop-shadow(0 4px 0 rgba(42,27,77,.22)); }
+  .tile .nm { padding: 10px 8px 11px; text-align: center; font: 400 clamp(17px, 4.4vw, 21px)/1.05 var(--font-display); letter-spacing: .02em; background: var(--white); border-top: 3px solid var(--ink); }
+  .tile .chess { font-family: var(--font-emoji); }
+  .world.on .tile { animation: jm-in 360ms var(--ease-out) backwards; animation-delay: calc(var(--i, 0) * 45ms); }
+
+  /* dock inferior: cambiar de mundo con el pulgar */
+  .dock { flex: none; display: flex; justify-content: center; gap: 8px; width: 100%; max-width: 560px; margin: 0 auto;
+          padding: 8px calc(12px + var(--sa-r)) calc(10px + var(--sa-b)) calc(12px + var(--sa-l)); }
+  .dk { --c: var(--white); flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 64px; padding: 4px 2px;
+        cursor: pointer; color: var(--ink); background: var(--c); border: 3px solid var(--ink); border-radius: 20px; box-shadow: 0 4px 0 var(--ink);
+        transition: transform var(--t-press) var(--ease-out); }
+  .dk .e { font-size: 26px; line-height: 1; font-family: var(--font-emoji); }
+  .dk .t { font: 400 13px/1 var(--font-display); letter-spacing: .02em; }
+  .dk:active { transform: translateY(3px); }
+  .dk[aria-selected="true"] { background: var(--c); transform: translateY(-4px); box-shadow: 0 8px 0 var(--ink); }
+  .dk[aria-selected="true"]:active { transform: translateY(0); }
+  .dk[data-w="peques"] { --c: var(--coral); } .dk[data-w="letras"] { --c: var(--sun); } .dk[data-w="nums"] { --c: var(--mint); } .dk[data-w="retos"] { --c: var(--grape); }
+  .dk:not([aria-selected="true"]) { background: var(--white); }
+
+  /* ajustes (voz / sonido) */
+  #sets { position: fixed; z-index: 30; top: calc(78px + var(--sa-t)); right: calc(16px + var(--sa-r)); display: none; flex-direction: column; gap: 4px; padding: 10px 16px; }
+  #sets.open { display: flex; animation: jm-in 200ms var(--ease-out) both; }
+  .sw { display: flex; align-items: center; gap: 12px; font: 400 18px/1 var(--font-display); cursor: pointer; min-height: 48px; }
+  .sw input { position: absolute; opacity: 0; pointer-events: none; }
+  .sw i { position: relative; width: 54px; height: 32px; border-radius: var(--r-pill); background: #d9d2ee; border: 3px solid var(--ink); transition: background var(--t-ui) var(--ease-out); }
+  .sw i::after { content: ''; position: absolute; top: 2px; left: 2px; width: 22px; height: 22px; border-radius: 50%; background: #fff; border: 3px solid var(--ink); box-sizing: border-box; width: 24px; height: 24px;
+                 transition: transform var(--t-ui) var(--ease-out); }
+  .sw input:checked + i { background: var(--mint); }
+  .sw input:checked + i::after { transform: translateX(22px); }
+  .sw input:focus-visible + i { outline: 3px solid var(--sky); outline-offset: 2px; }
+
+  @media (max-height: 460px) { .mascot { width: 52px; height: 52px; } .bubble { display: none; } .dk { min-height: 52px; flex-direction: row; gap: 6px; } .tile .art { aspect-ratio: 1.5; font-size: 54px; } }
+
+  /* ---------- escenario del teclado mágico ---------- */
+  #stage { position: fixed; inset: 0; background: var(--bg-0); transition: background .6s; }
+  .item { position: absolute; transform: translate(-50%, -50%) scale(.9); font: 400 1em/1 var(--font-display); pointer-events: none; will-change: transform, opacity;
+          animation: pop 3.2s var(--ease-out) forwards; -webkit-text-stroke: .05em var(--ink); paint-order: stroke fill; text-shadow: 0 .06em 0 var(--ink); white-space: nowrap; }
   @keyframes pop {
-    0%   { transform: translate(-50%, -50%) scale(0.2) rotate(-15deg); opacity: 0; }
+    0%   { transform: translate(-50%, -50%) scale(.9) rotate(-12deg); opacity: 0; }
     12%  { transform: translate(-50%, -50%) scale(1.15) rotate(5deg); opacity: 1; }
     22%  { transform: translate(-50%, -50%) scale(1) rotate(0deg); }
     75%  { opacity: 1; }
-    100% { transform: translate(-50%, -60%) scale(0.9); opacity: 0; }
+    100% { transform: translate(-50%, -60%) scale(.92); opacity: 0; }
   }
-  .label { display: block; font-size: 0.22em; text-align: center; margin-top: 0.1em; text-shadow: 0 3px 0 rgba(0,0,0,0.25); }
-  .dot { position: absolute; border-radius: 50%; pointer-events: none; transform: translate(-50%, -50%); animation: fade 1.2s ease-out forwards; }
-  @keyframes fade { from { opacity: 0.9; } to { opacity: 0; transform: translate(-50%, -50%) scale(2.5); } }
-  #start { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 24px;
-           background: linear-gradient(135deg, #fde68a, #fca5a5, #a5b4fc); cursor: default; z-index: 10; text-align: center; padding: 24px; }
-  #start h1 { font-size: clamp(32px, 6vw, 64px); color: #1f2937; }
-  #start p { font-size: clamp(16px, 2.2vw, 22px); color: #374151; max-width: 640px; line-height: 1.4; }
-  #start button.legacy { font-size: 32px; font-weight: 900; padding: 22px 56px; border: none; border-radius: 999px; background: #22c55e; color: white;
-                  box-shadow: 0 8px 0 #15803d; cursor: pointer; font-family: inherit; }
-  #start button.legacy:active { transform: translateY(6px); box-shadow: 0 2px 0 #15803d; }
-  #start label { font-size: 18px; color: #374151; display: flex; gap: 8px; align-items: center; }
-  .btns { display: flex; gap: 20px; flex-wrap: wrap; justify-content: center; }
-  #start button.legacy.blue { background: #3b82f6; box-shadow: 0 8px 0 #1d4ed8; }
-  #start button.legacy.blue:active { box-shadow: 0 2px 0 #1d4ed8; }
+  .label { display: block; font: 400 .22em/1 var(--font-display); text-align: center; margin-top: .1em; color: var(--ink); -webkit-text-stroke: 0; text-shadow: none; }
+  .dot { position: absolute; border-radius: 50%; pointer-events: none; will-change: transform, opacity; animation: fade 1.2s var(--ease-out) forwards; }
+  @keyframes fade { from { opacity: .85; transform: translate(-50%, -50%) scale(1); } to { opacity: 0; transform: translate(-50%, -50%) scale(2.5); } }
+
+  /* ---------- escribir y escuchar ---------- */
   #writer { position: fixed; inset: 0; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 2vh; z-index: 4; padding: 4vw; }
-  #word { display: flex; flex-wrap: wrap; justify-content: center; font-weight: 900; line-height: 1.05; min-height: 1.1em; }
-  #word span { display: inline-block; text-shadow: 0 8px 0 rgba(0,0,0,0.3); }
-  #word span.new { animation: drop 0.35s ease-out; }
-  #word span.jump { animation: jump 0.5s ease-out; }
-  #word span.space { width: 0.45em; }
-  @keyframes drop { from { transform: translateY(-40%) scale(1.4); opacity: 0; } to { transform: none; opacity: 1; } }
+  #word { display: flex; flex-wrap: wrap; justify-content: center; font: 400 1em/1.05 var(--font-display); min-height: 1.1em; }
+  #word span { display: inline-block; -webkit-text-stroke: .045em var(--ink); paint-order: stroke fill; text-shadow: 0 .06em 0 var(--ink); }
+  #word span.new { animation: drop .3s var(--ease-out); }
+  #word span.jump { animation: jump .5s var(--ease-out); }
+  #word span.space { width: .45em; }
+  @keyframes drop { from { transform: translateY(-40%) scale(1.3); opacity: 0; } to { transform: none; opacity: 1; } }
   @keyframes jump { 0% { transform: none; } 40% { transform: translateY(-25%) scale(1.15); } 100% { transform: none; } }
-  #caret { display: inline-block; width: 0.08em; background: rgba(255,255,255,0.7); margin-left: 0.05em; animation: blink 1s steps(1) infinite; }
+  #caret { display: inline-block; width: .08em; background: var(--ink); margin-left: .05em; animation: blink 1s steps(1) infinite; }
   @keyframes blink { 50% { opacity: 0; } }
-  #whelp { color: rgba(255,255,255,0.6); font-size: clamp(16px, 2.4vw, 26px); text-align: center; line-height: 1.6; }
-  #whelp b { background: rgba(255,255,255,0.15); padding: 2px 10px; border-radius: 8px; color: white; }
+  #whelp, #mhelp { color: var(--ink-2); font-size: clamp(15px, 2.2vw, 24px); font-weight: 500; text-align: center; line-height: 1.6; }
+  #whelp b, #mhelp b { background: var(--white); border: 2px solid var(--ink); padding: 1px 10px; border-radius: 8px; color: var(--ink); font-weight: 600; }
   #pics { display: flex; gap: 3vw; justify-content: center; align-items: flex-end; height: 26vh; }
-  .pic { line-height: 1; text-align: center; color: white; font-weight: 900; animation: picpop 4.2s ease-out forwards; }
-  .pic .label { font-size: 0.25em; }
+  .pic { line-height: 1; text-align: center; color: var(--ink); font-weight: 700; animation: picpop 4.2s var(--ease-out) forwards; }
+  .pic .label { font-size: .25em; }
   @keyframes picpop {
-    0% { transform: scale(0.2) rotate(-15deg); opacity: 0; }
+    0% { transform: scale(.9) rotate(-12deg); opacity: 0; }
     10% { transform: scale(1.2) rotate(5deg); opacity: 1; }
     18% { transform: scale(1); }
     85% { opacity: 1; }
     100% { transform: translateY(-10%); opacity: 0; }
   }
-  #wbtns { position: fixed; top: 16px; right: 16px; display: flex; gap: 12px; z-index: 7; }
-  .kbtn { font-family: inherit; font-size: clamp(18px, 2.4vw, 28px); font-weight: 900; padding: 12px 22px; border: none; border-radius: 18px;
-          color: white; cursor: pointer; box-shadow: 0 6px 0 rgba(0,0,0,0.35); }
-  .kbtn:active { transform: translateY(4px); box-shadow: 0 2px 0 rgba(0,0,0,0.35); }
-  .kbtn.y { background: #f59e0b; } .kbtn.p { background: #8b5cf6; } .kbtn.g { background: #22c55e; } .kbtn.r { background: #ef4444; }
-  #albumCount { background: rgba(0,0,0,0.25); border-radius: 999px; padding: 0 10px; margin-left: 6px; }
-  .bump { animation: bump 0.6s ease-out; }
-  @keyframes bump { 40% { transform: scale(1.35) rotate(-6deg); } }
-  .ov { position: fixed; inset: 0; z-index: 8; display: none; flex-direction: column; align-items: center; background: #0f172a; color: white;
-        padding: 3vh 4vw; overflow-y: auto; cursor: default; }
-  .ovhead { width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-bottom: 3vh; }
-  .ovhead h2 { font-size: clamp(26px, 4vw, 48px); }
-  #agrid { width: 100%; display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 18px; }
-  .card { background: linear-gradient(160deg, #1e293b, #334155); border: 4px solid #fbbf24; border-radius: 22px; padding: 16px 8px; text-align: center;
-          cursor: pointer; box-shadow: 0 6px 0 rgba(0,0,0,0.4); transition: transform 0.15s; }
-  .card:hover { transform: rotate(-2deg) scale(1.04); }
-  .card .em { font-size: 72px; line-height: 1.1; }
-  .card .w { font-size: 24px; font-weight: 900; margin-top: 6px; color: #fde68a; }
-  .card .n { font-size: 14px; color: #94a3b8; margin-top: 4px; }
-  #aempty { font-size: 24px; color: #94a3b8; text-align: center; margin-top: 10vh; line-height: 1.6; }
-  #stitle { font-size: clamp(28px, 4.5vw, 56px); color: #fde68a; text-align: center; }
-  #stext { max-width: 1100px; margin: 3vh 0; font-size: clamp(26px, 3.6vw, 46px); line-height: 1.5; font-weight: 800; }
-  #stext p { margin-bottom: 0.5em; opacity: 0.3; transition: opacity 0.3s; }
-  #stext p.cur { opacity: 1; }
-  #stext span.tk { border-radius: 10px; padding: 0 3px; transition: background 0.15s; }
-  #stext span.tk.on { background: #3b82f6; }
-  #stext span.key { color: #4ade80; }
-  .sbtns { display: flex; gap: 16px; margin-top: auto; padding-top: 2vh; }
-  .thinking { font-size: 80px; animation: bump 1s infinite; text-align: center; margin-top: 10vh; }
-  #start { justify-content: flex-start !important; overflow-y: auto; gap: 0 !important; padding: 4vh 4vw 6vh !important; }
-  #start h1 { margin-bottom: 6px; }
-  #start .sub { font-size: 16px; margin-bottom: 3vh; }
-  .theme { width: 100%; max-width: 1200px; margin-bottom: 3.5vh; text-align: left; }
-  .theme h2 { font-size: clamp(22px, 3vw, 34px); color: #1f2937; margin-bottom: 14px; }
-  .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 18px; }
-  .gcard { font-family: inherit; border: none; border-radius: 26px; padding: 22px 16px; color: white; cursor: pointer; text-align: center;
-           display: flex; flex-direction: column; align-items: center; gap: 6px; box-shadow: 0 8px 0 rgba(0,0,0,0.25); transition: transform 0.12s; }
-  .gcard:hover { transform: translateY(-4px) rotate(-1deg); }
-  .gcard:active { transform: translateY(5px); box-shadow: 0 3px 0 rgba(0,0,0,0.25); }
-  .gcard .ge { font-size: 64px; line-height: 1.1; }
-  .gcard b { font-size: 24px; }
-  .gcard small { font-size: 15px; opacity: 0.92; line-height: 1.3; }
-  .c-pink { background: #ec4899; } .c-blue { background: #3b82f6; } .c-yellow { background: #f59e0b; } .c-purple { background: #8b5cf6; }
-  .c-green { background: #22c55e; } .c-orange { background: #f97316; } .c-teal { background: #14b8a6; } .c-red { background: #ef4444; }
-  .settings { display: flex; flex-wrap: wrap; gap: 14px 28px; justify-content: center; align-items: center; background: rgba(255,255,255,0.5);
-              padding: 14px 22px; border-radius: 18px; max-width: 1200px; }
-  #starsHome { font-size: 20px; font-weight: 900; color: #1f2937; }
-  .kbtn.b { background: #0ea5e9; }
-  #homeBtn { position: fixed; top: 16px; left: 16px; z-index: 9; display: none; }
-  #mathview { position: fixed; inset: 0; display: none; flex-direction: column; align-items: center; justify-content: flex-start; padding: 2.5vh 3vw; z-index: 4; color: white; }
-  #mtop { width: 100%; display: flex; justify-content: center; gap: 30px; font-size: clamp(18px, 2.4vw, 28px); font-weight: 900; color: #fde68a; min-height: 50px; align-items: center; }
-  #mq { font-size: clamp(26px, 4.2vw, 52px); font-weight: 900; text-align: center; margin: 1vh 0; min-height: 1.2em; }
-  #marea { flex: 1; width: 100%; display: flex; align-items: center; justify-content: center; gap: 3vw; min-height: 0; }
-  #mans { font-size: clamp(60px, 12vh, 130px); font-weight: 900; min-height: 1.1em; color: #fde68a; text-shadow: 0 6px 0 rgba(0,0,0,0.3); }
-  #mhelp { color: rgba(255,255,255,0.6); font-size: clamp(15px, 2vw, 22px); text-align: center; min-height: 1.4em; }
-  #mhelp b { background: rgba(255,255,255,0.15); padding: 2px 10px; border-radius: 8px; color: white; }
-  .mgrid { display: grid; gap: 0.15em; justify-content: center; align-content: center; }
-  .mgrid span { line-height: 1.1; text-align: center; transition: transform 0.2s; display: inline-block; }
-  .mgrid span.in { animation: drop 0.3s ease-out; }
-  .mgrid span.lit { transform: scale(1.35); filter: drop-shadow(0 0 12px #fde047); }
-  .mgrid .gap { width: 0.4em; }
-  .mbig { font-size: clamp(80px, 22vh, 240px); font-weight: 900; color: #fde68a; text-shadow: 0 8px 0 rgba(0,0,0,0.3); }
-  .side { flex: 1; max-width: 46vw; height: 100%; border: 6px solid rgba(255,255,255,0.25); border-radius: 30px; display: flex; flex-direction: column;
-          align-items: center; justify-content: center; cursor: pointer; transition: transform 0.15s, border-color 0.2s, background 0.2s; padding: 2vh 1vw; }
-  .side:hover { transform: scale(1.02); border-color: rgba(255,255,255,0.6); }
-  .side.ok { border-color: #4ade80; background: rgba(74,222,128,0.15); }
-  .side.bad { border-color: #f87171; background: rgba(248,113,113,0.12); }
-  .side .arrow { font-size: clamp(30px, 5vh, 54px); opacity: 0.7; margin-top: 1vh; }
-  .side .cnt { font-size: clamp(30px, 6vh, 64px); font-weight: 900; color: #fde68a; min-height: 1.1em; }
-  .shake { animation: shake 0.4s; }
-  @keyframes shake { 25% { transform: translateX(-12px); } 75% { transform: translateX(12px); } }
-  a.gcard { text-decoration: none; }
-  .c-sky { background: #0ea5e9; } .c-violet { background: #7c3aed; } .c-lime { background: #65a30d; } .c-rose { background: #e11d48; }
-  .c-cyan { background: #0891b2; } .c-slate { background: #334155; } .c-amber { background: #d97706; } .c-chess { background: #4f46e5; }
-  .c-chess .ge { font-family: "Segoe UI Symbol", "DejaVu Sans", "Noto Sans Symbols2", "Apple Symbols", serif; }
-  .theme h2 .age { font-size: 0.55em; font-weight: 700; color: #6b7280; background: rgba(255,255,255,0.6); padding: 3px 10px; border-radius: 999px; vertical-align: middle; white-space: nowrap; }
+  #wbtns { position: fixed; top: calc(14px + var(--sa-t)); right: calc(14px + var(--sa-r)); display: flex; gap: 10px; z-index: 7; }
+  #albumCount { background: var(--ink); color: #fff; border-radius: var(--r-pill); padding: 2px 9px; font-size: .85em; }
+  .bump { animation: bump .6s var(--ease-out); }
+  @keyframes bump { 40% { transform: scale(1.3) rotate(-5deg); } }
+  #homeBtn { position: fixed; top: calc(14px + var(--sa-t)); left: calc(14px + var(--sa-l)); z-index: 9; display: none; overflow: hidden; isolation: isolate; }
+  #homeBtn.hold::after { content: 'mantené'; font-size: 14px; }
+  #homeBtn .fill { position: absolute; inset: 0; background: var(--coral); transform: scaleX(0); transform-origin: left; z-index: -1; }
+  #homeBtn.holding .fill { transform: none; transition: transform 1.2s linear; }
 
-  .c-indigo { background: #4f46e5; }
-  .c-indigo .ge { font-family: "Segoe UI Symbol", "DejaVu Sans", "Noto Sans Symbols2", "Apple Symbols", serif; }
-  #homeBtn.hold::after { content: ' mantené'; font-size: 14px; vertical-align: middle; }
-  #homeBtn.holding { background: #ef4444; }
-  /* ---- teclado en pantalla (celular / tablet) ---- */
-  #vkbd { position: fixed; left: 0; right: 0; bottom: 0; z-index: 7; display: none; flex-direction: column; gap: 6px;
-          padding: 8px 6px calc(8px + env(safe-area-inset-bottom)); background: rgba(15,23,42,0.92); }
+  /* ---------- álbum y cuentos ---------- */
+  .ov { position: fixed; inset: 0; z-index: 8; display: none; flex-direction: column; align-items: center; color: var(--ink); overscroll-behavior: contain;
+        background-color: var(--paper); background-image: radial-gradient(circle at 20% 30%, rgba(42,27,77,.09) 0 2px, transparent 2.5px); background-size: 34px 34px;
+        padding: calc(22px + var(--sa-t)) calc(20px + var(--sa-r)) calc(22px + var(--sa-b)) calc(20px + var(--sa-l)); overflow-y: auto; }
+  .ovhead { width: 100%; max-width: 1100px; display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-bottom: 24px; }
+  .ovhead h2 { font: 400 clamp(26px, 4vw, 44px)/1 var(--font-display); }
+  #agrid { width: 100%; max-width: 1100px; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 16px; }
+  .card { text-align: center; padding: 18px 8px 14px; cursor: pointer; border-radius: var(--r-l); background: var(--white); border: 3px solid var(--ink); box-shadow: 0 5px 0 var(--ink);
+          transition: transform var(--t-press) var(--ease-out); }
+  .card:nth-child(3n+1) { transform: rotate(-1.5deg); } .card:nth-child(3n+2) { transform: rotate(1deg); }
+  .card:active { transform: translateY(3px) rotate(0); }
+  .card .em { font-size: 68px; line-height: 1.1; font-family: var(--font-emoji); }
+  .card .w { font: 400 24px/1.1 var(--font-display); margin-top: 6px; color: var(--coral-d); }
+  .card .n { font-size: 14px; color: var(--ink-2); margin-top: 4px; }
+  #aempty { font-size: 22px; color: var(--ink-2); text-align: center; margin-top: 10vh; line-height: 1.6; }
+  #stitle { font: 400 clamp(28px, 4.5vw, 54px)/1.05 var(--font-display); color: var(--coral); text-align: center; -webkit-text-stroke: .04em var(--ink); paint-order: stroke fill; }
+  #stext { max-width: 1000px; margin: 3vh 0; font-size: clamp(24px, 3.6vw, 44px); line-height: 1.5; font-weight: 600; }
+  #stext p { margin-bottom: .5em; opacity: .3; transition: opacity .3s var(--ease-out); }
+  #stext p.cur { opacity: 1; }
+  #stext span.tk { border-radius: 10px; padding: 0 3px; transition: background .15s var(--ease-out); }
+  #stext span.tk.on { background: var(--sun); }
+  #stext span.key { color: var(--grape-d); }
+  .sbtns { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; margin-top: auto; padding-top: 2vh; }
+  .thinking { font-size: 80px; animation: bump 1s infinite; text-align: center; margin-top: 10vh; }
+
+  /* ---------- números ---------- */
+  #mathview { position: fixed; inset: 0; display: none; flex-direction: column; align-items: center; justify-content: flex-start; z-index: 4;
+              padding: calc(14px + var(--sa-t)) 3vw 2.5vh; }
+  #mtop { width: 100%; display: flex; justify-content: center; gap: 14px; min-height: 52px; align-items: center; }
+  #mlevel, #mstars { padding: 6px 16px; font: 400 clamp(16px, 2.2vw, 24px)/1 var(--font-display); border-radius: var(--r-pill); background: var(--white); border: 3px solid var(--ink); box-shadow: var(--sh-s); }
+  #mstars { background: var(--sun); }
+  #mq { font: 400 clamp(26px, 4.2vw, 50px)/1.1 var(--font-display); text-align: center; margin: 1vh 0; min-height: 1.2em; text-wrap: balance; }
+  #marea { flex: 1; width: 100%; display: flex; align-items: center; justify-content: center; gap: 3vw; min-height: 0; }
+  #mans { font: 400 clamp(60px, 12vh, 130px)/1 var(--font-display); min-height: 1.1em; color: var(--sun); -webkit-text-stroke: .05em var(--ink); paint-order: stroke fill; text-shadow: 0 .05em 0 var(--ink); }
+  #mhelp { min-height: 1.4em; }
+  .mgrid { display: grid; gap: .15em; justify-content: center; align-content: center; font-family: var(--font-emoji); }
+  .mgrid span { line-height: 1.1; text-align: center; transition: transform .2s var(--ease-out); display: inline-block; }
+  .mgrid span.in { animation: drop .3s var(--ease-out); }
+  .mgrid span.lit { transform: scale(1.3); }
+  .mbig { font: 400 clamp(80px, 22vh, 240px)/1 var(--font-display); color: var(--sun); -webkit-text-stroke: .05em var(--ink); paint-order: stroke fill; text-shadow: 0 .05em 0 var(--ink); }
+  .side { flex: 1; max-width: 46vw; height: 100%; border-radius: var(--r-l); display: flex; flex-direction: column; align-items: center; justify-content: center;
+          cursor: pointer; padding: 2vh 1vw; background: var(--white); border: 4px solid var(--ink); box-shadow: 0 6px 0 var(--ink);
+          transition: transform var(--t-press) var(--ease-out); }
+  .side:active { transform: translateY(4px); }
+  .side.ok { background: var(--mint); }
+  .side.bad { background: var(--coral); }
+  .side .arrow { font-size: clamp(30px, 5vh, 54px); opacity: .8; margin-top: 1vh; }
+  .side .cnt { font: 400 clamp(30px, 6vh, 64px)/1 var(--font-display); color: var(--ink); min-height: 1.1em; }
+  .shake { animation: jm-shake .4s var(--ease-out); }
+
+  /* ---------- teclado en pantalla (celular / tablet) ---------- */
+  #vkbd { position: fixed; left: 0; right: 0; bottom: 0; z-index: 7; display: none; flex-direction: column; gap: 7px;
+          padding: 10px calc(6px + var(--sa-r)) calc(10px + var(--sa-b)) calc(6px + var(--sa-l)); background: var(--paper-2); border-top: 3px solid var(--ink); }
   #vkbd .row { display: flex; gap: 6px; justify-content: center; }
-  #vkbd button { flex: 1; max-width: 90px; min-height: 52px; border: none; border-radius: 12px; font-family: inherit; font-size: 26px; font-weight: 900;
-                 color: white; box-shadow: 0 4px 0 rgba(0,0,0,0.4); touch-action: manipulation; }
-  #vkbd button:active { transform: translateY(3px); box-shadow: 0 1px 0 rgba(0,0,0,0.4); }
+  #vkbd button { --c: var(--sky); flex: 1; max-width: 90px; min-height: 52px; border: 3px solid var(--ink); border-radius: var(--r-s); font: 400 26px/1 var(--font-display); color: var(--ink);
+                 background: var(--c); box-shadow: 0 4px 0 var(--ink), inset 0 -4px 0 rgba(0,0,0,.12), inset 0 2px 0 rgba(255,255,255,.4); padding: 0;
+                 transition: transform 90ms var(--ease-out); }
+  #vkbd button:active { transform: translateY(3px); }
+  #vkbd button.vow { --c: var(--coral); }
+  #vkbd button.num { --c: var(--orange); max-width: 130px; min-height: 58px; font-size: 32px; }
+  #vkbd button.go { --c: var(--mint); }
+  #vkbd button.del { --c: var(--white); }
   #vkbd button.wide { max-width: 240px; flex: 3; font-size: 20px; }
   body.touch #writer { padding-top: 70px; }
   body.touch.kb #writer, body.touch.kb #mathview { padding-bottom: var(--kbh, 0px); }
   body.touch #pics { height: 15vh; }
   body.touch #whelp, body.touch #hint { display: none; }
+  #hint { position: fixed; bottom: calc(10px + var(--sa-b)); right: 14px; font-size: 13px; color: var(--ink-2); z-index: 5; }
+
   @media (max-width: 640px) {
-    .kbtn { font-size: 15px; padding: 9px 11px; border-radius: 14px; }
-    #wbtns { gap: 6px; top: 12px; right: 8px; }
-    #homeBtn { top: 12px; left: 8px; }
-    .gcard .ge { font-size: 48px; } .gcard b { font-size: 20px; }
-    .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-    .gcard small { display: none; }
-    #start h1 { font-size: 34px; }
-    #mtop { padding-left: 60px; gap: 14px; }
+    #wbtns { gap: 6px; top: calc(12px + var(--sa-t)); right: calc(8px + var(--sa-r)); }
+    #homeBtn { top: calc(12px + var(--sa-t)); left: calc(8px + var(--sa-l)); }
+    #wbtns .jm-btn { min-height: 40px; font-size: 14px; padding: 0 .75em; }
+    .topbtns { gap: 6px; } #starsHome { font-size: 15px; padding: .3em .6em; }
+    .mascot { width: 52px; height: 52px; }
+    .hello h1 { white-space: nowrap; font-size: 24px; }
+    .bubble { display: none; }
+    #mtop { padding-left: 60px; gap: 10px; }
     #agrid { grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); }
     .card .em { font-size: 54px; }
   }
-  #hint { position: fixed; bottom: 10px; right: 14px; font-size: 13px; color: rgba(255,255,255,0.35); z-index: 5; }
+  @media (hover: hover) and (pointer: fine) {
+    .tile:hover { transform: translateY(-4px) rotate(0); }
+    .dk:hover { transform: translateY(-2px); }
+    .card:hover { transform: translateY(-3px) rotate(0); }
+  }
 </style>
 </head>
 <body>
 <div id="stage"></div>
 <div id="hint">Para salir: mantené apretada la tecla Esc</div>
 
-<div id="start">
-  <h1>🎮 Juegos mágicos</h1>
-  <p class="sub">Elegí un juego · Se abre en pantalla completa · Para volver acá: botón 🏠 o mantené apretada la tecla <b>Esc</b></p>
-
-  <section class="theme">
-    <h2>👶 Para los más chiquitos <span class="age">2 a 3 años</span></h2>
-    <div class="cards">
-      <button class="gcard c-pink" data-go="baby"><span class="ge">🎹</span><b>Teclado mágico</b><small>Cualquier tecla o toque hace aparecer letras y animales</small></button>
-      <a class="gcard c-sky" href="juegos/toca-y-aprende.html"><span class="ge">🌈</span><b>Toca y aprende</b><small>Cada toque pinta la pantalla y dice una palabra</small></a>
-      <a class="gcard c-indigo" href="juegos/burbujas.html"><span class="ge">🫧</span><b>Burbujas mágicas</b><small>Explotá las burbujas de colores</small></a>
-      <a class="gcard c-green" href="juegos/goles.html"><span class="ge">⚽</span><b>¡A meter goles!</b><small>Tocá el arco y pateá al gol</small></a>
+<div id="start" class="jm-bg">
+  <header class="top">
+    <svg class="mascot" viewBox="0 0 100 100" aria-hidden="true">
+      <path d="M50 8l11 24 26 3-19 18 5 26-23-13-23 13 5-26L13 35l26-3z" fill="#ffc53d" stroke="#2a1b4d" stroke-width="5" stroke-linejoin="round"/>
+      <ellipse cx="40" cy="50" rx="4.5" ry="6" fill="#2a1b4d"/><ellipse cx="60" cy="50" rx="4.5" ry="6" fill="#2a1b4d"/>
+      <circle cx="41.5" cy="48" r="1.6" fill="#fff"/><circle cx="61.5" cy="48" r="1.6" fill="#fff"/>
+      <path d="M41 61q9 9 18 0" fill="#ff6b5e" stroke="#2a1b4d" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+      <circle cx="31" cy="60" r="5" fill="#ff8cc6" opacity=".8"/><circle cx="69" cy="60" r="5" fill="#ff8cc6" opacity=".8"/>
+    </svg>
+    <div class="hello">
+      <h1 class="jm-title">Juegos <span>mágicos</span></h1>
+      <div class="bubble">¡Hola! ¿A qué jugamos?</div>
     </div>
-  </section>
-
-  <section class="theme">
-    <h2>🔤 Letras y palabras <span class="age">4 a 6 años</span></h2>
-    <div class="cards">
-      <button class="gcard c-blue" data-go="write"><span class="ge">✏️</span><b>Escribir y escuchar</b><small>Escribí una palabra y escuchá cómo suena</small></button>
-      <a class="gcard c-violet" href="juegos/arma-la-palabra.html"><span class="ge">🔤</span><b>Arma la palabra</b><small>Mirá el dibujo y poné las letras en orden</small></a>
-      <button class="gcard c-yellow" data-go="album"><span class="ge">📒</span><b>Mi álbum</b><small>Las figuritas de las palabras que ya escribiste</small></button>
-      <button class="gcard c-purple" data-go="cuento"><span class="ge">📖</span><b>Cuentos</b><small>Un cuento inventado con tus palabras</small></button>
-      <button class="gcard c-lime" data-go="cancion"><span class="ge">🎵</span><b>Canciones</b><small>Una canción con tus palabras, tipo karaoke</small></button>
+    <div class="topbtns">
+      <div id="starsHome" class="jm-pill" aria-label="Estrellas">⭐ 0</div>
+      <button id="setBtn" class="jm-btn ghost icon" aria-label="Ajustes de voz y sonido" aria-expanded="false">⚙️</button>
     </div>
-  </section>
+  </header>
 
-  <section class="theme">
-    <h2>🔢 Números <span class="age">4 a 6 años</span></h2>
-    <div class="cards">
-      <button class="gcard c-orange" data-go="magic"><span class="ge">🪄</span><b>Número mágico</b><small>Escribí un número y aparecen esa cantidad de dibujitos</small></button>
-      <button class="gcard c-teal" data-go="count"><span class="ge">🐸</span><b>¿Cuántos hay?</b><small>Contá los dibujitos y escribí el número</small></button>
-      <button class="gcard c-red" data-go="compare"><span class="ge">⚖️</span><b>¿Dónde hay más?</b><small>Elegí el lado que tiene más</small></button>
-    </div>
-  </section>
-
-  <section class="theme">
-    <h2>🧠 Pensar y desafíos <span class="age">5 años en adelante</span></h2>
-    <div class="cards">
-      <a class="gcard c-rose" href="juegos/trivia.html"><span class="ge">❓</span><b>Trivia divertida</b><small>Preguntas con dibujitos, fácil o difícil</small></a>
-      <a class="gcard c-chess" href="juegos/ajedrez.html"><span class="ge">♞</span><b>Ajedrez para campeones</b><small>Aprendé cada pieza y jugá contra el robot</small></a>
-      <a class="gcard c-cyan" href="juegos/vierte.html"><span class="ge">🧪</span><b>Vierte</b><small>Ordená los colores en las botellas</small></a>
-      <a class="gcard c-slate" href="juegos/buscaminas.html"><span class="ge">💣</span><b>Buscaminas</b><small>Descubrí las casillas sin pisar una mina</small></a>
-      <a class="gcard c-amber" href="juegos/torre-alta.html"><span class="ge">🏗️</span><b>Torre alta</b><small>Soltá cada piso justo encima del anterior</small></a>
-    </div>
-  </section>
-
-  <div class="settings">
-    <span id="starsHome">⭐ 0 estrellas</span>
-    <label><input type="checkbox" id="voice" checked> Con voz</label>
-    <label><input type="checkbox" id="beep" checked> Con sonidos y música</label>
-    <label id="aiLabel"><input type="checkbox" id="ai" checked> ✨ Usar Claude (palabras nuevas, cuentos y canciones)</label>
+  <div id="sets" class="jm-panel">
+    <label class="sw"><input type="checkbox" id="voice" checked><i></i>Con voz</label>
+    <label class="sw"><input type="checkbox" id="beep" checked><i></i>Sonidos y música</label>
   </div>
+
+  <main class="worlds">
+  <section class="world w-peques on" id="w-peques">
+    <h2>Para los más chiquitos <span class="age">2 a 3 años</span></h2>
+    <div class="tiles">
+      <button class="tile" data-go="baby"><span class="art"><span>🎹</span></span><span class="nm">Teclado mágico</span></button>
+      <a class="tile" href="juegos/toca-y-aprende.html"><span class="art"><span>🌈</span></span><span class="nm">Toca y aprende</span></a>
+      <a class="tile" href="juegos/burbujas.html"><span class="art"><span>🫧</span></span><span class="nm">Burbujas</span></a>
+      <a class="tile" href="juegos/goles.html"><span class="art"><span>⚽</span></span><span class="nm">¡Goles!</span></a>
+    </div>
+  </section>
+
+  <section class="world w-letras" id="w-letras">
+    <h2>Letras y palabras <span class="age">4 a 6 años</span></h2>
+    <div class="tiles">
+      <button class="tile" data-go="write"><span class="art"><span>✏️</span></span><span class="nm">Escribir y escuchar</span></button>
+      <a class="tile" href="juegos/arma-la-palabra.html"><span class="art"><span>🔤</span></span><span class="nm">Arma la palabra</span></a>
+      <button class="tile" data-go="album"><span class="art"><span>📒</span></span><span class="nm">Mi álbum</span></button>
+      <button class="tile" data-go="cuento"><span class="art"><span>📖</span></span><span class="nm">Cuentos</span></button>
+      <button class="tile" data-go="cancion"><span class="art"><span>🎵</span></span><span class="nm">Canciones</span></button>
+    </div>
+  </section>
+
+  <section class="world w-nums" id="w-nums">
+    <h2>Números <span class="age">4 a 6 años</span></h2>
+    <div class="tiles">
+      <button class="tile" data-go="magic"><span class="art"><span>🪄</span></span><span class="nm">Número mágico</span></button>
+      <button class="tile" data-go="count"><span class="art"><span>🐸</span></span><span class="nm">¿Cuántos hay?</span></button>
+      <button class="tile" data-go="compare"><span class="art"><span>⚖️</span></span><span class="nm">¿Dónde hay más?</span></button>
+    </div>
+  </section>
+
+  <section class="world w-retos" id="w-retos">
+    <h2>Pensar y desafíos <span class="age">5+ años</span></h2>
+    <div class="tiles">
+      <a class="tile" href="juegos/trivia.html"><span class="art"><span>❓</span></span><span class="nm">Trivia</span></a>
+      <a class="tile" href="juegos/ajedrez.html"><span class="art"><span>🏰</span></span><span class="nm">Ajedrez</span></a>
+      <a class="tile" href="juegos/vierte.html"><span class="art"><span>🧪</span></span><span class="nm">Vierte</span></a>
+      <a class="tile" href="juegos/buscaminas.html"><span class="art"><span>💣</span></span><span class="nm">Buscaminas</span></a>
+      <a class="tile" href="juegos/torre-alta.html"><span class="art"><span>🏗️</span></span><span class="nm">Torre alta</span></a>
+    </div>
+  </section>
+  </main>
+
+  <nav class="dock" role="tablist" aria-label="Mundos">
+    <button class="dk" role="tab" data-w="peques" aria-selected="true"><span class="e">🧸</span><span class="t">Chiquitos</span></button>
+    <button class="dk" role="tab" data-w="letras" aria-selected="false"><span class="e">🔤</span><span class="t">Letras</span></button>
+    <button class="dk" role="tab" data-w="nums" aria-selected="false"><span class="e">🔢</span><span class="t">Números</span></button>
+    <button class="dk" role="tab" data-w="retos" aria-selected="false"><span class="e">🧠</span><span class="t">Retos</span></button>
+  </nav>
 </div>
 
-<button id="homeBtn" class="kbtn b">🏠</button>
+<button id="homeBtn" class="jm-btn sky icon" aria-label="Volver a los juegos"><span class="fill"></span>🏠</button>
 <div id="vkbd"></div>
 
 <div id="mathview">
@@ -243,16 +322,16 @@
   <div id="word"></div>
   <div id="whelp">Escribí una palabra · <b>Enter</b> para escucharla · <b>⌫</b> para borrar</div>
   <div id="wbtns">
-    <button class="kbtn y" id="bAlbum">📒 Álbum<span id="albumCount">0</span></button>
-    <button class="kbtn p" id="bCuento">📖 Cuento</button>
-    <button class="kbtn g" id="bCancion">🎵 Canción</button>
+    <button class="jm-btn sun" id="bAlbum">📒 Álbum<span id="albumCount">0</span></button>
+    <button class="jm-btn" id="bCuento">📖 Cuento</button>
+    <button class="jm-btn mint" id="bCancion">🎵 Canción</button>
   </div>
 </div>
 
 <div id="album" class="ov">
   <div class="ovhead">
     <h2>📒 Mis figuritas: <span id="acount">0</span></h2>
-    <button class="kbtn r close">✖ Cerrar</button>
+    <button class="jm-btn rose close">✖ Cerrar</button>
   </div>
   <div id="agrid"></div>
   <div id="aempty">Todavía no hay figuritas.<br>Escribí una palabra como <b>SOL</b> o <b>PERRO</b> y apretá <b>Enter</b> para ganar la primera ⭐</div>
@@ -262,24 +341,40 @@
   <h2 id="stitle"></h2>
   <div id="stext"></div>
   <div class="sbtns">
-    <button class="kbtn g" id="sAgain">🔁 Leer otra vez</button>
-    <button class="kbtn p" id="sNew">✨ Otro cuento</button>
-    <button class="kbtn r close">✖ Cerrar</button>
+    <button class="jm-btn mint" id="sAgain">🔁 Leer otra vez</button>
+    <button class="jm-btn" id="sNew">✨ Otro cuento</button>
+    <button class="jm-btn rose close">✖ Cerrar</button>
   </div>
 </div>
 
 <script>
 const IS_TOUCH = (window.matchMedia && matchMedia('(pointer: coarse)').matches) || 'ontouchstart' in window;
-if (IS_TOUCH) {
-  document.body.classList.add('touch');
-  document.querySelector('#start .sub').textContent = 'Elegí un juego · Para volver acá, tocá 🏠 (en el Teclado mágico, mantenelo apretado)';
+if (IS_TOUCH) document.body.classList.add('touch');
+
+// mundos (pestañas inferiores)
+const docks = document.querySelectorAll('.dk');
+function showWorld(w) {
+  docks.forEach(d => d.setAttribute('aria-selected', d.dataset.w === w));
+  document.querySelectorAll('.world').forEach(s => {
+    const on = s.id === 'w-' + w;
+    s.classList.toggle('on', on);
+    if (on) { s.querySelectorAll('.tile').forEach((t, i) => t.style.setProperty('--i', i)); document.querySelector('.worlds').scrollTop = 0; }
+  });
+  try { localStorage.setItem('jm-world', w); } catch (e) {}
 }
+docks.forEach(d => d.addEventListener('click', () => showWorld(d.dataset.w)));
+try { const w = localStorage.getItem('jm-world'); if (w && document.getElementById('w-' + w)) showWorld(w); else showWorld('peques'); } catch (e) { showWorld('peques'); }
+
+// ajustes
+const setBtn = document.getElementById('setBtn'), setsEl = document.getElementById('sets');
+setBtn.addEventListener('click', e => { e.stopPropagation(); const o = setsEl.classList.toggle('open'); setBtn.setAttribute('aria-expanded', o); });
+document.addEventListener('click', e => { if (!setsEl.contains(e.target)) { setsEl.classList.remove('open'); setBtn.setAttribute('aria-expanded', 'false'); } });
 const stage = document.getElementById('stage');
 const startEl = document.getElementById('start');
 let running = false;
 
-const COLORS = ['#f87171','#fb923c','#facc15','#4ade80','#22d3ee','#60a5fa','#a78bfa','#f472b6','#ffffff'];
-const BGS = ['#111827','#1e1b4b','#042f2e','#3b0764','#172554','#1c1917'];
+const COLORS = ['#ff6b5e','#ff9f43','#ffc53d','#3ddba7','#4db8ff','#9b6bff','#ff8cc6','#a8e05f'];
+const BGS = ['#fff3d6','#ffe0ec','#dff6ff','#e5ffe9','#efe3ff','#fff0c2'];
 
 const LETTERS = { a:'a', b:'be', c:'ce', d:'de', e:'e', f:'efe', g:'ge', h:'hache', i:'i', j:'jota', k:'ka', l:'ele', m:'eme',
   n:'ene', 'ñ':'eñe', o:'o', p:'pe', q:'cu', r:'erre', s:'ese', t:'te', u:'u', v:'ve', w:'doble ve', x:'equis', y:'ye', z:'zeta' };
@@ -437,7 +532,7 @@ function renderWord(animateLast) {
     if (ch === ' ') { s.className = 'space'; }
     else {
       s.textContent = ch;
-      s.style.color = COLORS[i % (COLORS.length - 1)];
+      s.style.color = COLORS[i % COLORS.length];
       if (animateLast && i === text.length - 1) s.classList.add('new');
     }
     wordEl.appendChild(s);
@@ -447,55 +542,11 @@ function renderWord(animateLast) {
   wordEl.appendChild(c);
 }
 
-// ---- Claude adivina el emoji de palabras que no están en la lista ----
-let sampler = null;
-try { window.claude && claude.use('sample').then(s => { sampler = s; }).catch(() => {}); } catch (e) {}
-let aiBlocked = false;
-const aiCache = {};
-try { Object.assign(aiCache, JSON.parse(localStorage.getItem('emojiCache') || '{}')); } catch (e) {}
+const find = lookup;
 
-async function askClaude(words) {
-  const missing = [...new Set(words.map(norm))].filter(n => !lookup(n) && !(n in aiCache));
-  if (!missing.length || !useAI()) return;
-  if (!sampler) { try { sampler = window.claude ? await claude.use('sample') : null; } catch (e) {} }
-  if (!sampler) return;
-  const prompt =
-`Un nene que está aprendiendo a leer escribió estas palabras en español (pueden faltar tildes o la ñ, o tener errores de ortografía): ${JSON.stringify(missing)}.
-Para cada una devolvé:
-- "emoji": UN emoji que la represente bien para un chico (objeto, animal, comida, acción, lugar). Si es un nombre de persona, un emoji de persona (👦, 👧, 👨, 👩, 👴, 👵). Si es nombre de mascota, el animal. Si no se entiende o no hay emoji adecuado, null. Nada violento ni inapropiado.
-- "escrita": la misma palabra con tildes y ñ correctas (solo agregar tildes/ñ, sin cambiar otras letras), en minúscula.
-Respondé SOLO un JSON con esta forma: {"palabra_original": {"emoji": "…", "escrita": "…"}}`;
-  try {
-    const res = await Promise.race([
-      sampler.json(prompt, { modelTier: 'quick' }),
-      new Promise(r => setTimeout(() => r(null), 4000)),
-    ]);
-    if (!res || typeof res !== 'object') return;
-    for (const n of missing) {
-      const r = res[n] || res[n.toUpperCase()] || Object.entries(res).find(([k]) => norm(k) === n)?.[1];
-      if (!r) continue;
-      const escrita = typeof r.escrita === 'string' && norm(r.escrita) === n ? r.escrita : n;
-      aiCache[n] = { w: escrita, em: typeof r.emoji === 'string' && r.emoji.length <= 16 ? r.emoji : null };
-    }
-    try { localStorage.setItem('emojiCache', JSON.stringify(aiCache)); } catch (e) {}
-  } catch (err) {
-    if (err && (err.code === 'not_granted' || err.code === 'rate_limited')) aiBlocked = true;
-  }
-}
-
-function find(w) {
-  const d = lookup(w);
-  if (d) return d;
-  const c = aiCache[norm(w)];
-  return c ? c : null;
-}
-
-let reading = false;
 async function readAll() {
   const words = text.trim().split(/\s+/).filter(Boolean);
-  if (!words.length || reading) return;
-  reading = true;
-  try { await askClaude(words); } finally { reading = false; }
+  if (!words.length) return;
   // pronuncia bien aunque falte la tilde (MAXIMO → Máximo)
   const spoken = words.map(w => { const d = find(w); return d && norm(d.w) === norm(w) ? d.w : w.toLowerCase(); }).join(' ');
   say(spoken, true, 0.8);
@@ -542,12 +593,6 @@ function writeKey(e) {
 }
 
 window.addEventListener('resize', () => { if (mode === 'write' && running) renderWord(); });
-
-function useAI() { return document.getElementById('ai').checked && !aiBlocked; }
-async function getSampler() {
-  if (!sampler) { try { sampler = window.claude ? await claude.use('sample') : null; } catch (e) {} }
-  return sampler;
-}
 
 // ================= ÁLBUM DE FIGURITAS =================
 let album = {};
@@ -617,24 +662,6 @@ function templateStory(ws) {
   return { titulo: fix(s.titulo), oraciones: s.oraciones.map(fix) };
 }
 
-async function aiStory(ws) {
-  const s = await getSampler();
-  if (!s) return null;
-  const prompt =
-`Escribí un cuento infantil MUY corto para un nene de 5 años que está aprendiendo a leer, en castellano rioplatense (Argentina).
-Tiene que usar estas palabras, que él mismo escribió: ${JSON.stringify(ws)}.
-Reglas: título corto; 4 a 6 oraciones; cada oración de 4 a 10 palabras; palabras simples y fáciles de leer; alegre, con final feliz; nada que dé miedo ni violento. Usá cada palabra de la lista al menos una vez, escrita igual. Si una palabra es un nombre de persona, usalo como personaje.
-Respondé SOLO un JSON: {"titulo": "…", "oraciones": ["…", "…"]}`;
-  try {
-    const r = await Promise.race([s.json(prompt, { modelTier: 'quick', cache: false }), new Promise(res => setTimeout(() => res(null), 20000))]);
-    if (r && typeof r.titulo === 'string' && Array.isArray(r.oraciones) && r.oraciones.length && r.oraciones.every(o => typeof o === 'string'))
-      return { titulo: r.titulo, oraciones: r.oraciones.slice(0, 8) };
-  } catch (err) {
-    if (err && (err.code === 'not_granted' || err.code === 'rate_limited')) aiBlocked = true;
-  }
-  return null;
-}
-
 function storyWords() {
   let ws = text.trim().split(/\s+/).filter(Boolean).map(w => { const d = find(w); return (d && norm(d.w) === norm(w) ? d.w : w).toLowerCase(); });
   if (!ws.length) { // sin palabras escritas: 3 figuritas al azar del álbum
@@ -659,9 +686,8 @@ async function makeStory(ws, kind) {
   document.getElementById('stitle').textContent = song ? 'Inventando una canción…' : 'Pensando un cuento…';
   document.getElementById('stext').innerHTML = '<div class="thinking">' + (song ? '🎵🎶🎵' : '✨📖✨') + '</div>';
   say((song ? 'Inventando una canción con ' : 'Pensando un cuento con ') + ws.join(', '), true);
-  let st = useAI() ? await (song ? aiSong(ws) : aiStory(ws)) : null;
+  const st = song ? templateSong(ws) : templateStory(ws);
   if (run !== storyRun) return;
-  if (!st) st = song ? templateSong(ws) : templateStory(ws);
   playStory(st, ws, run);
 }
 
@@ -717,24 +743,6 @@ function templateSong(ws) {
   };
   const fix = x => x.replace(/\bde el\b/g, 'del').replace(/\ba el\b/g, 'al');
   return { titulo: fix(s.titulo), oraciones: s.oraciones.map(fix) };
-}
-
-async function aiSong(ws) {
-  const s = await getSampler();
-  if (!s) return null;
-  const prompt =
-`Inventá una canción infantil ORIGINAL (no copies ni imites canciones existentes) para un nene de 5 años que está aprendiendo a leer, en castellano rioplatense (Argentina).
-Tiene que usar estas palabras, que él mismo escribió: ${JSON.stringify(ws)}.
-Estructura: estrofa de 4 versos, estribillo de 2 versos, segunda estrofa de 4 versos, y el mismo estribillo otra vez. Versos de 4 a 8 palabras, rima simple y pegadiza, palabras fáciles de leer, alegre, nada que dé miedo. Usá cada palabra de la lista al menos una vez, escrita igual.
-Respondé SOLO un JSON: {"titulo": "…", "versos": ["…", "…"]} con todos los versos en orden (incluí el estribillo las dos veces).`;
-  try {
-    const r = await Promise.race([s.json(prompt, { modelTier: 'quick', cache: false }), new Promise(res => setTimeout(() => res(null), 20000))]);
-    if (r && typeof r.titulo === 'string' && Array.isArray(r.versos) && r.versos.length && r.versos.every(o => typeof o === 'string'))
-      return { titulo: r.titulo, oraciones: r.versos.slice(0, 14) };
-  } catch (err) {
-    if (err && (err.code === 'not_granted' || err.code === 'rate_limited')) aiBlocked = true;
-  }
-  return null;
 }
 
 // música de cajita musical (C - G - Am - F, arpegios), suena de fondo mientras se lee la letra
@@ -830,7 +838,7 @@ let stars = 0, levels = {};
 try { stars = +localStorage.getItem('stars') || 0; levels = JSON.parse(localStorage.getItem('mathLevels') || '{}'); } catch (e) {}
 function saveMath() { try { localStorage.setItem('stars', stars); localStorage.setItem('mathLevels', JSON.stringify(levels)); } catch (e) {} }
 function updateStars() {
-  document.getElementById('starsHome').textContent = '⭐ ' + stars + (stars === 1 ? ' estrella' : ' estrellas');
+  document.getElementById('starsHome').textContent = '⭐ ' + stars;
   mstars.textContent = '⭐ ' + stars;
 }
 function bumpEl(el) { el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump'); }
@@ -1126,13 +1134,12 @@ function buildKbd(kind) {
     for (const item of r) {
       const b = document.createElement('button');
       let key;
-      if (Array.isArray(item)) { b.textContent = item[0]; key = item[1]; b.className = 'wide'; b.style.background = key === 'Enter' ? '#22c55e' : '#475569'; }
+      if (Array.isArray(item)) { b.textContent = item[0]; key = item[1]; b.className = 'wide ' + (key === 'Enter' ? 'go' : 'del'); }
       else {
         b.textContent = item;
         key = item === '⌫' ? 'Backspace' : item === '✓' ? 'Enter' : item.toLowerCase();
-        // vocales en rosa, consonantes en azul, números en naranja: ayuda a reconocerlas
-        b.style.background = item === '⌫' ? '#64748b' : item === '✓' ? '#22c55e' : kind === 'numbers' ? '#f97316' : 'AEIOU'.includes(item) ? '#ec4899' : '#3b82f6';
-        if (kind === 'numbers') { b.style.maxWidth = '130px'; b.style.minHeight = '58px'; b.style.fontSize = '32px'; }
+        // vocales en rosa, consonantes en celeste, números en naranja: ayuda a reconocerlas
+        b.className = item === '⌫' ? 'del' : item === '✓' ? 'go' : kind === 'numbers' ? 'num' : 'AEIOU'.includes(item) ? 'vow' : '';
       }
       b.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); vkey(key); });
       row.appendChild(b);
@@ -1193,7 +1200,7 @@ function dot(x, y, big) {
   stage.appendChild(d);
   setTimeout(() => d.remove(), 1250);
 }
-document.addEventListener('pointermove', e => { if (running) dot(e.clientX, e.clientY, false); });
+document.addEventListener('pointermove', e => { if (running && mode === 'baby') dot(e.clientX, e.clientY, false); });
 document.addEventListener('pointerdown', e => {
   if (!running) return;
   dot(e.clientX, e.clientY, true);
@@ -1270,14 +1277,9 @@ homeBtn.addEventListener('pointerdown', e => {
 });
 ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => homeBtn.addEventListener(ev, () => { clearTimeout(holdT); homeBtn.classList.remove('holding'); }));
 
-// Claude (emojis nuevos, cuentos y canciones inventadas) solo existe dentro de claude.ai.
-// Fuera de ahí (Render, celular) se usan la lista de palabras y las plantillas, y se registra la app offline.
-setTimeout(() => {
-  if (window.claude) return;
-  document.getElementById('ai').checked = false;
-  document.getElementById('aiLabel').style.display = 'none';
-  if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
-}, 1500);
+// App offline: se registra al terminar de cargar para no competir con el primer dibujo.
+if ('serviceWorker' in navigator && location.protocol === 'https:')
+  addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 updateStars();
 
 document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && running) stop(); });

@@ -1,7 +1,7 @@
 // Código compartido por todos los juegos del portal:
 //  - botón 🏠 para volver al portal
 //  - en los juegos de los más chiquitos (data-hold="1") hay que mantenerlo apretado, para que no salgan sin querer
-//  - registra la app para que funcione sin internet (fuera de claude.ai)
+//  - registra la app para que funcione sin internet
 //
 // Uso: <script src="comun.js" data-hold="1" data-pos="tl" data-into="#header"></script>
 //   data-pos:  tl | tr | bl | br  (esquina, si el botón va flotando)
@@ -15,9 +15,10 @@
   const css = document.createElement('style');
   css.textContent = `
     #jm-home{z-index:99999;display:inline-flex;align-items:center;justify-content:center;gap:6px;min-width:46px;height:46px;padding:0 12px;
-      border:0;border-radius:14px;background:rgba(14,165,233,.92);color:#fff;font:700 14px system-ui,-apple-system,sans-serif;
-      text-decoration:none;box-shadow:0 4px 0 rgba(0,0,0,.25);touch-action:none;-webkit-user-select:none;user-select:none;cursor:pointer;
-      overflow:hidden;flex:none}
+      border:0;border-radius:16px;background:var(--sky,#38bdf8);color:#fff;font:600 14px Fredoka,system-ui,-apple-system,sans-serif;
+      text-decoration:none;box-shadow:0 4px 0 var(--sky-d,#0284c7),0 6px 14px rgba(0,0,0,.3);touch-action:none;-webkit-user-select:none;user-select:none;cursor:pointer;
+      overflow:hidden;flex:none;transition:transform .16s cubic-bezier(.23,1,.32,1)}
+    #jm-home:active{transform:scale(.95)}
     #jm-home.float{position:fixed}
     #jm-home.tl{top:calc(10px + env(safe-area-inset-top,0px));left:calc(10px + env(safe-area-inset-left,0px))}
     #jm-home.tr{top:calc(10px + env(safe-area-inset-top,0px));right:calc(10px + env(safe-area-inset-right,0px))}
@@ -63,9 +64,7 @@
   }
   if (document.body) mount(); else document.addEventListener('DOMContentLoaded', mount);
 
-  // App offline: solo fuera de claude.ai
-  setTimeout(() => {
-    if (!window.claude && 'serviceWorker' in navigator && location.protocol === 'https:')
-      navigator.serviceWorker.register('../sw.js').catch(() => {});
-  }, 1500);
+  // App offline
+  if ('serviceWorker' in navigator && location.protocol === 'https:')
+    addEventListener('load', () => navigator.serviceWorker.register('../sw.js').catch(() => {}));
 })();

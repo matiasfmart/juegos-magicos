@@ -28,12 +28,13 @@ Otros archivos:
 | `manifest.webmanifest` | Datos de la app (nombre, ícono, pantalla completa) |
 | `sw.js` | Service worker: guarda todo para usarlo offline |
 | `icons/` | Íconos de la app |
+| `assets/` | `tema.css` (diseño compartido) y `fredoka.woff2` (tipografía local) |
 | `render.yaml` | Configuración para Render (opcional) |
 
 ## Agregar un juego nuevo
 
 1. Copiá el `.html` a `juegos/`.
-2. Antes de `</body>` agregá: `<script src="comun.js"></script>`
+2. Antes de `</head>` agregá `<link rel="stylesheet" href="../assets/tema.css">` y antes de `</body>`: `<script src="comun.js"></script>`
    (para un juego de bebés: `<script src="comun.js" data-hold="1"></script>`).
 3. Sumá una tarjeta en `index.html` (sección que corresponda) con `href="juegos/tu-juego.html"`.
 4. Sumá el archivo a la lista `FILES` de `sw.js` y subí `VERSION` (por ejemplo `juegos-v3`).
@@ -59,7 +60,6 @@ Cada `git push` actualiza el sitio solo.
 
 - **Voz:** usa la voz del dispositivo. Si en Android suena en otro idioma: Ajustes → Accesibilidad →
   Salida de texto a voz → motor de Google → idioma **Español**.
-- **Claude** (emojis de palabras nuevas, cuentos y canciones inventados) solo funciona dentro de claude.ai.
-  Fuera de ahí se usan la lista de palabras y los cuentos/canciones de plantilla.
+- Cuentos y canciones salen de plantillas locales; el proyecto no usa internet ni IA.
 - **Estrellas, niveles, álbum y récords** se guardan en cada dispositivo por separado.
 # juegos-magicos

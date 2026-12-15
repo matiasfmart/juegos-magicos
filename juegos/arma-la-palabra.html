@@ -2,145 +2,168 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light">
 <link rel="manifest" href="../manifest.webmanifest">
 <link rel="icon" href="../icons/icon-192.png">
 <link rel="apple-touch-icon" href="../icons/icon-192.png">
 <title>Arma la Palabra</title>
 
-<meta name="theme-color" content="#F3F0FF">
+<meta name="theme-color" content="#fff3d6">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Arma la Palabra">
 
+<link rel="stylesheet" href="../assets/tema.css">
 <style>
-  *{ box-sizing:border-box; -webkit-tap-highlight-color:transparent; -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; }
-  html,body{
-    margin:0; padding:0; width:100%; height:100%; overflow:hidden;
-    font-family:-apple-system,"Segoe UI",Verdana,sans-serif;
-    background: linear-gradient(180deg,#F3F0FF 0%, #E8FBF3 100%);
-    position:fixed; inset:0;
-  }
+  html,body{ margin:0; padding:0; width:100%; height:100%; height:100dvh; overflow:hidden; }
+  body{ position:fixed; inset:0; -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; }
   #app{ position:fixed; inset:0; display:flex; flex-direction:column; }
+  .hidden{ display:none !important; }
 
   #header{
-    padding-left: 70px !important;
-    flex:0 0 auto;
-    display:flex; align-items:center; justify-content:space-between;
-    padding: max(10px, env(safe-area-inset-top)) 16px 6px 16px;
+    flex:0 0 auto; display:flex; align-items:center; gap:10px;
+    padding:max(10px,var(--sa-t)) max(14px,var(--sa-r)) 4px max(70px,calc(var(--sa-l) + 62px));
   }
-  #title{ font-size:19px; font-weight:800; color:#4a3f6b; }
-  #progress{ font-size:15px; font-weight:700; color:#7a6f9c; background:#fff; padding:5px 12px; border-radius:20px; box-shadow:0 2px 6px rgba(0,0,0,0.08); }
-  #resetBtn{
-    border:none; background:#fff; width:38px; height:38px; border-radius:50%;
-    font-size:18px; box-shadow:0 2px 6px rgba(0,0,0,0.1); display:flex; align-items:center; justify-content:center;
-  }
+  #title{ font-size:26px; flex:1; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  #progress{ flex:0 0 auto; background:var(--mint); font-variant-numeric:tabular-nums; }
+  #progress.pop{ animation:jm-pop 420ms var(--ease-out); }
+  #resetBtn{ flex:0 0 auto; }
+  #barRow{ flex:0 0 auto; padding:6px max(16px,var(--sa-r)) 4px max(16px,var(--sa-l)); width:100%; max-width:760px; margin:0 auto; }
+  #bar{ height:26px; }
+  #bar > i{ background:var(--sun); }
+  @media (max-width:560px){ #title{ display:none; } #header{ justify-content:flex-end; } }
 
   #main{
-    flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:18px;
-    padding: 10px 16px;
+    flex:1; min-height:0; width:100%; max-width:1000px; margin:0 auto;
+    display:flex; flex-direction:column; justify-content:center; gap:clamp(12px,2.6dvh,24px);
+    padding:8px max(16px,var(--sa-r)) max(16px,var(--sa-b)) max(16px,var(--sa-l)); overflow:auto;
+  }
+  #stage{ display:flex; flex-direction:column; align-items:center; gap:clamp(10px,2.4dvh,22px); }
+
+  #frame{
+    position:relative; display:flex; align-items:center; justify-content:center;
+    width:clamp(120px,30vmin,260px); aspect-ratio:1; background:var(--white); transform:rotate(-2deg);
+    border-radius:var(--r-l);
+  }
+  #frame::before{
+    content:""; position:absolute; top:-14px; left:50%; width:64px; height:22px; margin-left:-32px; transform:rotate(3deg);
+    background:var(--pink); border:var(--bw) solid var(--ink); border-radius:6px;
   }
   #picture{
-    font-size: 92px;
-    filter: drop-shadow(0 8px 12px rgba(0,0,0,0.15));
-    transition: transform 0.3s ease;
+    font-size:clamp(70px,19vmin,170px); line-height:1; font-family:var(--font-emoji);
+    transition:transform 300ms var(--ease-pop), opacity 300ms var(--ease-out);
   }
-  #blanks{ display:flex; gap:8px; flex-wrap:wrap; justify-content:center; }
+  #picture.enter{ transform:scale(.7) rotate(-8deg); opacity:0; transition:none; }
+
+  #blanks{ display:flex; gap:clamp(6px,1.6vmin,12px); flex-wrap:wrap; justify-content:center; }
   .blank{
-    width:46px; height:56px; border-radius:12px;
-    background:#fff; box-shadow: inset 0 0 0 3px #D8D2F0;
+    width:clamp(46px,10.5vmin,84px); aspect-ratio:5/6; border-radius:var(--r-m);
+    background:var(--paper-2); border:var(--bw) solid var(--ink);
+    box-shadow:inset 0 5px 0 rgba(42,27,77,.18);
     display:flex; align-items:center; justify-content:center;
-    font-size:28px; font-weight:900; color:#4a3f6b;
+    font:400 clamp(28px,6.6vmin,52px)/1 var(--font-display); color:var(--ink);
   }
-  .blank.filled{ box-shadow: inset 0 0 0 3px #9BE39B; background:#F1FFF1; }
+  .blank.filled{
+    background:var(--mint); box-shadow:var(--sh-s), inset 0 -5px 0 rgba(0,0,0,.13), inset 0 3px 0 rgba(255,255,255,.38);
+    animation:jm-pop 300ms var(--ease-out);
+  }
 
-  #bank{ display:flex; gap:10px; flex-wrap:wrap; justify-content:center; max-width:420px; }
+  #box{ padding:clamp(12px,2.4vmin,22px); background:var(--paper-2); border-radius:var(--r-l); }
+  #bank{ display:flex; gap:clamp(8px,2vmin,14px); flex-wrap:wrap; justify-content:center; max-width:640px; margin:0 auto; }
   .tile{
-    width:52px; height:52px; border-radius:14px;
-    background:#fff; box-shadow:0 4px 10px rgba(0,0,0,0.12);
+    --c:var(--coral);
+    width:clamp(54px,12vmin,92px); aspect-ratio:1; border-radius:var(--r-m); cursor:pointer; color:var(--ink);
+    background:var(--c); border:var(--bw) solid var(--ink);
+    box-shadow:var(--sh), inset 0 -6px 0 rgba(0,0,0,.14), inset 0 3px 0 rgba(255,255,255,.4);
     display:flex; align-items:center; justify-content:center;
-    font-size:24px; font-weight:900; color:#5b4a8a;
+    font:400 clamp(30px,7vmin,54px)/1 var(--font-display);
+    transition:transform var(--t-press) var(--ease-out);
+    animation:jm-in 300ms var(--ease-out) backwards; animation-delay:calc(var(--i,0) * 35ms);
   }
+  .tile[data-c="1"]{ --c:var(--sky); } .tile[data-c="2"]{ --c:var(--sun); } .tile[data-c="3"]{ --c:var(--lime); }
+  .tile[data-c="4"]{ --c:var(--pink); } .tile[data-c="5"]{ --c:var(--orange); } .tile[data-c="6"]{ --c:var(--mint); }
+  .tile:active{ transform:translateY(5px); }
   .tile.used{ visibility:hidden; }
-  .tile.shake{ animation: shake 0.4s; }
-  @keyframes shake{
-    0%,100%{ transform: translateX(0); }
-    20%{ transform: translateX(-8px); }
-    40%{ transform: translateX(8px); }
-    60%{ transform: translateX(-6px); }
-    80%{ transform: translateX(6px); }
+  .tile.shake{ animation:jm-shake 400ms var(--ease-out); }
+  @media (hover:hover) and (pointer:fine){
+    .tile:hover{ transform:translateY(-3px); }
+    .tile:active{ transform:translateY(5px); }
   }
 
-  .tile{ cursor:pointer; }
-  @media (min-width: 700px) and (min-height: 600px){
-    #picture{ font-size:150px; }
-    .blank{ width:68px; height:82px; font-size:42px; border-radius:16px; }
-    .tile{ width:78px; height:78px; font-size:36px; border-radius:18px; }
-    #bank{ max-width:640px; gap:14px; }
-    #title{ font-size:24px; } #progress{ font-size:18px; }
+  @media (orientation:landscape) and (min-width:640px){
+    #main{ display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); align-content:center; align-items:center; gap:clamp(14px,3vw,36px); }
   }
+  @media (max-height:480px) and (orientation:landscape){
+    #header{ padding-top:max(6px,var(--sa-t)); } #barRow{ padding-top:2px; } #bar{ height:20px; }
+    #frame{ width:clamp(70px,32dvh,120px); } #picture{ font-size:clamp(44px,20dvh,80px); }
+    .blank{ width:clamp(38px,14dvh,54px); font-size:clamp(22px,9dvh,34px); }
+    .tile{ width:clamp(44px,17dvh,62px); font-size:clamp(24px,9dvh,36px); }
+    #box{ padding:10px; }
+  }
+
   #celebration{
-    position:fixed; inset:0; z-index:100;
-    background:rgba(255,255,255,0.92);
-    display:flex; flex-direction:column; align-items:center; justify-content:center;
-    text-align:center; padding:24px;
+    position:fixed; inset:0; z-index:100; background:var(--paper);
+    display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; overflow:auto;
+    padding:max(24px,var(--sa-t)) max(20px,var(--sa-r)) max(24px,var(--sa-b)) max(20px,var(--sa-l));
   }
-  #celebration.hidden{ display:none; }
-  #celebration .msg{ font-size:26px; font-weight:900; color:#4a3f6b; margin-bottom:10px; }
-  #celebration .sub{ font-size:16px; color:#7a6f9c; margin-bottom:22px; }
-  #playAgainBtn{
-    border:none; background:#9B8CFF; color:#fff; font-weight:800; font-size:17px;
-    padding:14px 30px; border-radius:30px; box-shadow:0 6px 14px rgba(155,140,255,0.5);
-  }
+  .sheet{ width:min(520px,100%); padding:clamp(18px,4vmin,34px); display:flex; flex-direction:column; align-items:center; gap:14px; margin:auto; }
+  .sheet .big{ font-size:clamp(56px,14vmin,96px); line-height:1; font-family:var(--font-emoji); animation:jm-bob 2.4s ease-in-out infinite; }
+  .sheet .msg{ font-size:clamp(30px,7vmin,48px); }
+  .sheet .sub{ font-size:clamp(17px,3vmin,22px); color:var(--ink-2); font-weight:600; margin-top:-6px; }
+  #playAgainBtn{ min-height:60px; font-size:24px; width:100%; }
   .confetti{
-    position:absolute; top:-20px; width:10px; height:16px; border-radius:3px;
-    animation: fall linear forwards;
+    position:absolute; top:-20px; width:12px; height:18px; border-radius:4px; border:2px solid var(--ink); pointer-events:none;
+    animation:fall linear forwards;
   }
-  @keyframes fall{
-    to{ transform: translateY(115vh) rotate(400deg); opacity:0.9; }
-  }
+  @keyframes fall{ to{ transform:translateY(115vh) rotate(400deg); opacity:.9; } }
   #wordBurst{
     position:fixed; inset:0; display:flex; align-items:center; justify-content:center;
     pointer-events:none; z-index:60;
   }
   #wordBurst span{
-    font-size:40px; font-weight:900; color:#4a3f6b;
-    background:rgba(255,255,255,0.9); padding:14px 26px; border-radius:24px;
-    opacity:0; transform:scale(0.7);
+    font:400 clamp(40px,12vmin,96px)/1 var(--font-display); letter-spacing:.08em; color:var(--ink);
+    background:var(--sun); border:var(--bw) solid var(--ink); box-shadow:var(--sh);
+    padding:.25em .6em; border-radius:var(--r-l);
+    opacity:0; transform:scale(.9) rotate(-3deg);
   }
-  #wordBurst span.show{ animation: burst 1.1s ease forwards; }
+  #wordBurst span.show{ animation:burst 1.1s var(--ease-out) forwards; }
   @keyframes burst{
-    0%{ opacity:0; transform:scale(0.6); }
-    20%{ opacity:1; transform:scale(1.08); }
-    35%{ opacity:1; transform:scale(1); }
-    85%{ opacity:1; transform:scale(1); }
-    100%{ opacity:0; transform:scale(0.9); }
+    0%{ opacity:0; transform:scale(.7) rotate(-3deg); }
+    20%{ opacity:1; transform:scale(1.12) rotate(-3deg); }
+    35%,85%{ opacity:1; transform:scale(1) rotate(-3deg); }
+    100%{ opacity:0; transform:scale(.95) rotate(-3deg); }
   }
 </style>
 </head>
-<body>
+<body class="jm-bg">
 <div id="app">
   <div id="header">
-    <div id="title">Arma la Palabra</div>
-    <div id="progress">0/12</div>
-    <button id="resetBtn">🔄</button>
+    <div id="title" class="jm-title">Arma la Palabra</div>
+    <div id="progress" class="jm-pill" aria-live="polite">⭐ 0/12</div>
+    <button id="resetBtn" class="jm-btn ghost icon" aria-label="Empezar de nuevo">🔄</button>
   </div>
+  <div id="barRow"><div id="bar" class="jm-bar" style="--p:0"><i></i></div></div>
   <div id="main">
-    <div id="picture">☀️</div>
-    <div id="blanks"></div>
-    <div id="bank"></div>
+    <div id="stage">
+      <div id="frame" class="jm-panel"><div id="picture">☀️</div></div>
+      <div id="blanks"></div>
+    </div>
+    <div id="box" class="jm-panel"><div id="bank"></div></div>
   </div>
 </div>
 
 <div id="wordBurst"><span id="wordBurstSpan"></span></div>
 
-<div id="celebration" class="hidden">
-  <div class="msg">🎉 ¡Excelente! 🎉</div>
-  <div class="sub">Armaste todas las palabras</div>
-  <button id="playAgainBtn">Jugar de nuevo</button>
+<div id="celebration" class="jm-bg hidden">
+  <div class="sheet jm-panel">
+    <div class="big">🏆</div>
+    <div class="msg jm-title">¡Excelente!</div>
+    <div class="sub">Armaste todas las palabras</div>
+    <button id="playAgainBtn" class="jm-btn mint">Jugar de nuevo</button>
+  </div>
 </div>
-
 <script>
 (function(){
   const words = [
@@ -164,6 +187,7 @@
   const progressEl = document.getElementById('progress');
   const celebration = document.getElementById('celebration');
   const wordBurstSpan = document.getElementById('wordBurstSpan');
+  const barEl = document.getElementById('bar');
 
   let order = [];
   let orderPos = 0;
@@ -172,6 +196,7 @@
   let targetIndex = 0;
   let blankBoxes = [];
   let busy = false;
+  let timers = [];
 
   function shuffle(arr){
     const a = arr.slice();
@@ -246,7 +271,8 @@
   }
 
   function updateProgress(){
-    progressEl.textContent = completedCount + '/' + words.length;
+    progressEl.textContent = '⭐ ' + completedCount + '/' + words.length;
+    barEl.style.setProperty('--p', completedCount / words.length);
   }
 
   function buildBankLetters(word){
@@ -264,27 +290,32 @@
     targetIndex = 0;
 
     pictureEl.textContent = item.e;
-    pictureEl.style.transform = 'scale(0.7)';
-    requestAnimationFrame(() => { pictureEl.style.transform = 'scale(1)'; });
+    pictureEl.classList.add('enter');
+    void pictureEl.offsetWidth;
+    pictureEl.classList.remove('enter');
 
-    blanksEl.innerHTML = '';
+    const bf = document.createDocumentFragment();
     blankBoxes = [];
     currentWord.split('').forEach(() => {
       const b = document.createElement('div');
       b.className = 'blank';
-      blanksEl.appendChild(b);
+      bf.appendChild(b);
       blankBoxes.push(b);
     });
+    blanksEl.replaceChildren(bf);
 
-    bankEl.innerHTML = '';
-    const bankLetters = buildBankLetters(currentWord);
-    bankLetters.forEach(letter => {
+    const tf = document.createDocumentFragment();
+    buildBankLetters(currentWord).forEach((letter, i) => {
       const tile = document.createElement('div');
       tile.className = 'tile';
+      tile.setAttribute('role', 'button');
+      tile.dataset.c = i % 7;
+      tile.style.setProperty('--i', i);
       tile.textContent = letter;
       tile.addEventListener('pointerdown', () => onTileTap(tile, letter));
-      bankEl.appendChild(tile);
+      tf.appendChild(tile);
     });
+    bankEl.replaceChildren(tf);
   }
 
   function onTileTap(tile, letter){
@@ -301,17 +332,20 @@
         busy = true;
         completedCount++;
         updateProgress();
+        progressEl.classList.remove('pop'); void progressEl.offsetWidth; progressEl.classList.add('pop');
         playWordComplete();
-        setTimeout(() => {
+        timers.push(setTimeout(() => {
           wordBurstSpan.textContent = currentWord;
           wordBurstSpan.classList.remove('show');
           void wordBurstSpan.offsetWidth;
           wordBurstSpan.classList.add('show');
           speak(currentWord);
-        }, 200);
-        setTimeout(nextWord, 1700);
+        }, 200));
+        timers.push(setTimeout(nextWord, 1700));
       }
     } else {
+      tile.classList.remove('shake');
+      void tile.offsetWidth;
       tile.classList.add('shake');
       playSoft();
       setTimeout(() => tile.classList.remove('shake'), 400);
@@ -321,7 +355,7 @@
   function nextWord(){
     orderPos++;
     if(orderPos >= order.length){
-      setTimeout(showCelebration, 200);
+      timers.push(setTimeout(showCelebration, 200));
       return;
     }
     loadWord();
@@ -334,20 +368,25 @@
   }
 
   function launchConfetti(){
-    const colors = ['#9B8CFF','#FFD966','#7ED957','#5DC7F0','#FF8FB1','#F2A93B'];
-    for(let i=0;i<50;i++){
+    const colors = ['#ff6b5e','#ffc53d','#3ddba7','#4db8ff','#9b6bff','#ff8cc6'];
+    const frag = document.createDocumentFragment();
+    for(let i=0;i<40;i++){
       const c = document.createElement('div');
       c.className = 'confetti';
       c.style.left = (Math.random()*100) + 'vw';
       c.style.background = colors[Math.floor(Math.random()*colors.length)];
       c.style.animationDuration = (2 + Math.random()*1.5) + 's';
       c.style.animationDelay = (Math.random()*0.6) + 's';
-      celebration.appendChild(c);
-      setTimeout(() => c.remove(), 4000);
+      c.addEventListener('animationend', () => c.remove(), {once:true});
+      frag.appendChild(c);
     }
+    celebration.appendChild(frag);
   }
 
   function buildGame(){
+    timers.forEach(clearTimeout); timers = [];
+    celebration.querySelectorAll('.confetti').forEach(c => c.remove());
+    wordBurstSpan.classList.remove('show');
     order = shuffle(words.map((_, i) => i));
     orderPos = 0;
     completedCount = 0;

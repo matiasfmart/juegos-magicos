@@ -1,0 +1,153 @@
+/* Juegos mágicos · sistema de diseño "Juguetero"
+   Estilo pegatina: papel cálido, contornos gruesos de tinta, sombras duras, colores vivos.
+   Dos tipografías locales (Lilita One para títulos, Fredoka para texto). Cero internet. Solo animan transform/opacity. */
+
+@font-face { font-family: 'Fredoka'; font-style: normal; font-weight: 400 700; font-display: swap; src: url(fredoka.woff2) format('woff2'); }
+@font-face { font-family: 'Lilita One'; font-style: normal; font-weight: 400; font-display: swap; src: url(lilita.woff2) format('woff2'); }
+
+:root {
+  color-scheme: light;
+
+  /* papel y tinta */
+  --paper: #fff3d6;
+  --paper-2: #ffe7b0;
+  --white: #ffffff;
+  --ink: #2a1b4d;       /* contornos y texto principal */
+  --ink-2: #6e5f99;     /* texto secundario */
+  --line: var(--ink);
+
+  /* alias del sistema anterior */
+  --bg-0: var(--paper); --bg-1: var(--paper-2); --surface: var(--white); --surface-2: var(--white); --ink-dark: var(--ink);
+
+  /* colores vivos: base + "canto" oscuro */
+  --coral: #ff6b5e;  --coral-d: #c93a2e;
+  --sun: #ffc53d;    --sun-d: #d19400;
+  --mint: #3ddba7;   --mint-d: #0f9e72;
+  --sky: #4db8ff;    --sky-d: #1b84cc;
+  --grape: #9b6bff;  --grape-d: #6a3fd1;
+  --pink: #ff8cc6;   --pink-d: #d9509a;
+  --orange: #ff9f43; --orange-d: #cc6a0e;
+  --lime: #a8e05f;   --lime-d: #6fa21e;
+  --violet: var(--grape); --violet-d: var(--grape-d);
+  --rose: var(--pink);    --rose-d: var(--pink-d);
+
+  /* pegatina */
+  --bw: 3px;
+  --sh: 0 5px 0 var(--ink);
+  --sh-s: 0 3px 0 var(--ink);
+  --r-s: 12px; --r-m: 18px; --r-l: 28px; --r-pill: 999px;
+
+  --font: 'Fredoka', ui-rounded, 'SF Pro Rounded', 'Nunito', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-display: 'Lilita One', 'Fredoka', ui-rounded, system-ui, sans-serif;
+  --font-emoji: 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif;
+
+  --ease-out: cubic-bezier(.23, 1, .32, 1);
+  --ease-in-out: cubic-bezier(.77, 0, .175, 1);
+  --ease-pop: cubic-bezier(.34, 1.56, .64, 1);
+  --t-press: 110ms;
+  --t-ui: 200ms;
+
+  --sa-t: env(safe-area-inset-top, 0px);
+  --sa-r: env(safe-area-inset-right, 0px);
+  --sa-b: env(safe-area-inset-bottom, 0px);
+  --sa-l: env(safe-area-inset-left, 0px);
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html {
+  -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  overscroll-behavior: none;
+  background: var(--paper);
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  min-height: 100dvh;
+  font-family: var(--font);
+  font-weight: 500;
+  color: var(--ink);
+  background: var(--paper);
+  -webkit-font-smoothing: antialiased;
+}
+
+button, a, [role="button"], input, select, label { touch-action: manipulation; }
+button, [role="button"] { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; font-family: inherit; }
+input, textarea, select { font-size: 16px; font-family: inherit; }
+img, svg, canvas { display: block; }
+
+/* papel con confeti de puntos (estático) */
+.jm-bg {
+  background-color: var(--paper);
+  background-image:
+    radial-gradient(circle at 20% 30%, rgba(42, 27, 77, .09) 0 2px, transparent 2.5px),
+    radial-gradient(circle at 70% 70%, rgba(42, 27, 77, .09) 0 2px, transparent 2.5px);
+  background-size: 34px 34px, 34px 34px;
+}
+
+/* ---------- botón pegatina (se hunde al tocar) ---------- */
+.jm-btn {
+  --c: var(--grape); --tc: #fff;
+  appearance: none; cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center; gap: .45em;
+  min-height: 52px; padding: 0 1.2em;
+  font: 400 20px/1 var(--font-display); letter-spacing: .02em; color: var(--tc); text-decoration: none; white-space: nowrap;
+  background: var(--c);
+  border: var(--bw) solid var(--ink); border-radius: var(--r-m);
+  box-shadow: var(--sh), inset 0 -5px 0 rgba(0, 0, 0, .13), inset 0 3px 0 rgba(255, 255, 255, .38);
+  transition: transform var(--t-press) var(--ease-out);
+}
+.jm-btn:active { transform: translateY(4px); }
+.jm-btn.sun { --c: var(--sun); --tc: var(--ink); }
+.jm-btn.mint { --c: var(--mint); --tc: var(--ink); }
+.jm-btn.sky { --c: var(--sky); --tc: var(--ink); }
+.jm-btn.coral { --c: var(--coral); }
+.jm-btn.pink, .jm-btn.rose { --c: var(--pink); --tc: var(--ink); }
+.jm-btn.orange { --c: var(--orange); --tc: var(--ink); }
+.jm-btn.lime { --c: var(--lime); --tc: var(--ink); }
+.jm-btn.ghost { --c: var(--white); --tc: var(--ink); }
+.jm-btn.sm { min-height: 42px; font-size: 16px; border-radius: var(--r-s); box-shadow: var(--sh-s), inset 0 -3px 0 rgba(0, 0, 0, .13), inset 0 2px 0 rgba(255, 255, 255, .38); }
+.jm-btn.sm:active { transform: translateY(2px); }
+.jm-btn.icon { min-width: 52px; padding: 0; font-size: 24px; font-family: var(--font-emoji); }
+.jm-btn.sm.icon { min-width: 42px; }
+
+/* ---------- panel pegatina ---------- */
+.jm-panel {
+  background: var(--white);
+  border: var(--bw) solid var(--ink);
+  border-radius: var(--r-l);
+  box-shadow: var(--sh);
+}
+
+/* ---------- pastilla (puntaje, etiquetas) ---------- */
+.jm-pill {
+  display: inline-flex; align-items: center; gap: .4em;
+  padding: .3em .85em; min-height: 40px;
+  font: 400 18px/1 var(--font-display); color: var(--ink);
+  background: var(--white); border: var(--bw) solid var(--ink); border-radius: var(--r-pill); box-shadow: var(--sh-s);
+}
+
+/* ---------- barra de progreso gruesa (anima con transform) ---------- */
+.jm-bar { height: 22px; background: var(--white); border: var(--bw) solid var(--ink); border-radius: var(--r-pill); overflow: hidden; }
+.jm-bar > i { display: block; height: 100%; width: 100%; background: var(--mint); border-right: var(--bw) solid var(--ink); transform-origin: left; transform: scaleX(var(--p, 0)); transition: transform 300ms var(--ease-out); }
+
+.jm-title { font-family: var(--font-display); font-weight: 400; letter-spacing: .02em; line-height: 1.02; text-wrap: balance; }
+.jm-muted { color: var(--ink-2); }
+
+/* ---------- animaciones (solo transform + opacity) ---------- */
+@keyframes jm-in { from { opacity: 0; transform: translateY(14px) scale(.94); } to { opacity: 1; transform: none; } }
+.jm-in { animation: jm-in 340ms var(--ease-out) both; animation-delay: calc(var(--i, 0) * 45ms); }
+@keyframes jm-pop { 0% { transform: scale(1); } 40% { transform: scale(1.18); } 100% { transform: scale(1); } }
+@keyframes jm-shake { 25% { transform: translateX(-8px); } 75% { transform: translateX(8px); } }
+@keyframes jm-bob { 0%, 100% { transform: translateY(0) rotate(-3deg); } 50% { transform: translateY(-6px) rotate(3deg); } }
+
+@media (hover: hover) and (pointer: fine) {
+  .jm-btn:hover { filter: brightness(1.05); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+}
