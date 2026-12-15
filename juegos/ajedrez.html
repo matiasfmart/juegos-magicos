@@ -29,18 +29,17 @@ main{max-width:760px;margin:0 auto;padding:4px 12px 28px}
 .scr{display:none}.scr.on{display:block}
 
 /* ---------- ficha (personaje sobre círculo) ---------- */
-.pc{position:relative;z-index:2;display:grid;place-items:center;flex:none;border-radius:50%;border:3px solid var(--ink);line-height:1;font-family:var(--font-emoji);
-  width:var(--tk,calc(var(--sq)*.84));height:var(--tk,calc(var(--sq)*.84));font-size:calc(var(--tk,calc(var(--sq)*.84))*.58);
-  box-shadow:0 3px 0 var(--ink),inset 0 -4px 0 rgba(42,27,77,.16),inset 0 3px 0 rgba(255,255,255,.55)}
-.pc.w{background:var(--cream)}
-.pc.b{background:var(--grape)}
-.pc.k{box-shadow:0 3px 0 var(--ink),inset 0 0 0 3px var(--sun),inset 0 -4px 0 rgba(42,27,77,.16)}
-.pc>i{font-style:normal;transform:translateY(5%)}
-.sq .pc{transform:translateY(-3%)}
-.sq.sel .pc{transform:translateY(-8%)}
+.pc{display:block;flex:none;overflow:visible;width:var(--tk,calc(var(--sq)*.92));height:var(--tk,calc(var(--sq)*.92));--pf:var(--cream);--pd:var(--ink)}
+.pc.b{--pf:var(--grape);--pd:#fff}
+.pcs{fill:var(--pf);stroke:var(--ink);stroke-width:3;stroke-linejoin:round}
+.pcd{fill:none;stroke:var(--pd);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.pce{fill:var(--pd);stroke:none}
+.tic{flex:none;display:grid}
+.sq .pc{position:relative;z-index:2}
+.sq.sel .pc{transform:translateY(-6%)}
 
 /* ---------- menú ---------- */
-.hero{display:flex;justify-content:center;gap:clamp(4px,1.6vw,12px);margin:8px 0 14px;--tk:clamp(44px,12.5vw,76px)}
+.hero{display:flex;justify-content:center;gap:clamp(2px,1vw,10px);margin:8px 0 14px;--tk:clamp(48px,13.5vw,80px)}
 .hero .pc{animation:jm-bob 2.6s ease-in-out infinite}
 .hero .pc:nth-child(2n){animation-delay:.3s}.hero .pc:nth-child(3n){animation-delay:.6s}
 .sec{display:flex;align-items:center;gap:10px;margin:18px 2px 12px;font:400 clamp(22px,5.5vw,28px)/1.05 var(--font-display)}
@@ -50,7 +49,7 @@ main{max-width:760px;margin:0 auto;padding:4px 12px 28px}
 .tile{--c:var(--sky);position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:164px;padding:14px 8px 12px;text-align:center;color:var(--ink);cursor:pointer;
   background:var(--c);border:var(--bw) solid var(--ink);border-radius:var(--r-l);box-shadow:var(--sh),inset 0 -6px 0 rgba(0,0,0,.12),inset 0 4px 0 rgba(255,255,255,.4);transition:transform var(--t-press) var(--ease-out)}
 .tile:active{transform:translateY(4px)}
-.tile .pc{--tk:74px}
+.tile .pc{--tk:80px}
 .tile b{font:400 clamp(20px,5vw,24px)/1.05 var(--font-display);text-wrap:balance}
 .tile small{font-size:15px;font-weight:600;background:rgba(255,255,255,.72);border-radius:var(--r-pill);padding:1px 10px}
 .tile .n{position:absolute;top:8px;left:8px;display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--white);border:3px solid var(--ink);font:400 16px/1 var(--font-display)}
@@ -58,7 +57,7 @@ main{max-width:760px;margin:0 auto;padding:4px 12px 28px}
 .t0{--c:var(--coral)}.t1{--c:var(--sun)}.t2{--c:var(--pink)}.t3{--c:var(--mint)}.t4{--c:var(--sky)}.t5{--c:var(--orange)}.t6{--c:var(--lime)}.t7{--c:var(--grape)}
 .lv{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
 .lv .jm-btn{flex-direction:column;gap:6px;min-height:150px;padding:12px 4px;white-space:normal;text-align:center;border-radius:var(--r-l);font-size:clamp(20px,5.2vw,26px)}
-.lv .jm-btn .pc{--tk:60px}
+.lv .jm-btn .pc{--tk:64px}
 .lv .jm-btn small{font:600 14px/1.1 var(--font);opacity:.85}
 details{background:var(--white);border:var(--bw) solid var(--ink);border-radius:var(--r-m);box-shadow:var(--sh-s);padding:10px 16px;margin-top:22px}
 details summary{font:400 20px/1 var(--font-display);cursor:pointer;min-height:36px;display:flex;align-items:center}
@@ -68,7 +67,7 @@ details li{margin:6px 0;color:var(--ink-2)}
 .stage{display:flex;flex-direction:column;align-items:center;gap:12px;--sq:calc(var(--bs)/8)}
 .side{display:contents}
 .top{order:0;width:100%;max-width:calc(var(--bs) + 20px);display:flex;align-items:center;gap:12px;background:var(--white);border:var(--bw) solid var(--ink);border-radius:var(--r-l);box-shadow:var(--sh);padding:10px 14px;min-height:76px}
-.top .pc{--tk:58px}
+.top .pc{--tk:60px}
 .top p{margin:0;font-size:16px;line-height:1.25}
 .top p b{font:400 clamp(24px,6vw,30px)/1.05 var(--font-display);display:block;color:var(--ink)}
 .wrap{order:1;flex:none}
@@ -126,6 +125,14 @@ details li{margin:6px 0;color:var(--ink-2)}
 </style>
 </head>
 <body class="jm-bg">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs>
+<symbol id="p-P" viewBox="0 0 48 48"><path class="pcs" d="M18 35c0-7 2-10 4-13h4c2 3 4 6 4 13z"/><circle class="pcs" cx="24" cy="13" r="7.5"/><rect class="pcs" x="15.5" y="21" width="17" height="4.5" rx="2.2"/><path class="pcs" d="M11 43v-3.5q0-4.5 4.5-4.5h17q4.5 0 4.5 4.5V43z"/><path class="pcd" d="M21 10.5q1.5-2 4-1.8"/></symbol>
+<symbol id="p-R" viewBox="0 0 48 48"><path class="pcs" d="M13 6h6v4.5h3.5V6h3V6h0v4.5H29V6h6v13H13z"/><path class="pcs" d="M16 19h16l1.5 15h-19z"/><rect class="pcs" x="12.5" y="19" width="23" height="4.5" rx="1.5"/><path class="pcs" d="M10 43v-3.5q0-4.5 4.5-4.5h19q4.5 0 4.5 4.5V43z"/><path class="pcd" d="M24 27v4"/><path class="pcd" d="M16 13h16"/></symbol>
+<symbol id="p-B" viewBox="0 0 48 48"><path class="pcs" d="M24 8c-6 5-10 10-10 16 0 4 2.500 6.500 6 7.500V34h8v-2.500c3.500-1 6-3.500 6-7.500 0-6-4-11-10-16z"/><circle class="pcs" cx="24" cy="6.500" r="3.500"/><rect class="pcs" x="15" y="31" width="18" height="5" rx="2.500"/><path class="pcs" d="M11 43v-3.500q0-4.500 4.500-4.500h17q4.500 0 4.500 4.500V43z"/><path class="pcd" d="M21 24l7-8"/><path class="pcd" d="M26.500 24h-3.500"/></symbol>
+<symbol id="p-N" viewBox="0 0 48 48"><path class="pcs" d="M13 35c0-9 3-14 9-17-3 0-6 1.500-9 5l-5 .5c-1-3 1-7 5-10l3-6 3.500 3c3.500-2 9-1.500 12.500 2 4.500 4 6 12 5.500 22z"/><path class="pcs" d="M10 43v-3.500q0-4.500 4.500-4.500h19q4.500 0 4.500 4.500V43z"/><circle class="pce" cx="20.500" cy="13.500" r="2"/><path class="pcd" d="M27 12q5 3 5 10"/><path class="pcd" d="M26 18q3 3 3 9"/><circle class="pce" cx="10.500" cy="19.500" r="1.100"/></symbol>
+<symbol id="p-Q" viewBox="0 0 48 48"><path class="pcs" d="M12 36 7 15l6 10 3-14 5.500 12L24 9l2.500 14L32 11l3 14 6-10-5 21z"/><circle class="pcs" cx="7" cy="14" r="3"/><circle class="pcs" cx="16" cy="10" r="3"/><circle class="pcs" cx="24" cy="7.500" r="3"/><circle class="pcs" cx="32" cy="10" r="3"/><circle class="pcs" cx="41" cy="14" r="3"/><rect class="pcs" x="11" y="33" width="26" height="5" rx="2.500"/><path class="pcs" d="M10 43v-3.500q0-4.500 4.500-4.500h19q4.500 0 4.500 4.500V43z"/><path class="pcd" d="M15 29h18"/></symbol>
+<symbol id="p-K" viewBox="0 0 48 48"><path class="pcs" d="M24 16c-10 0-14 6-13 13 .5 3 3 5.500 6 6h14c3-.5 5.500-3 6-6 1-7-3-13-13-13z"/><path class="pcs" d="M21.500 3h5v4h4v5h-4v4h-5v-4h-4V7h4z"/><rect class="pcs" x="11" y="31" width="26" height="5" rx="2.500"/><path class="pcs" d="M10 43v-3.500q0-4.500 4.500-4.500h19q4.500 0 4.500 4.500V43z"/><path class="pcd" d="M17 24q7-3 14 0"/></symbol>
+</defs></svg>
 
 <header>
   <div id="hl"></div>
@@ -138,16 +145,14 @@ details li{margin:6px 0;color:var(--ink-2)}
 
 <main>
 <section class="scr on" id="menu">
-  <div class="hero" aria-hidden="true">
-    <span class="pc w k"><i>🤴</i></span><span class="pc b"><i>👸</i></span><span class="pc w"><i>🏰</i></span><span class="pc b"><i>🧙</i></span><span class="pc w"><i>🐴</i></span><span class="pc b"><i>🐥</i></span>
-  </div>
+  <div class="hero" aria-hidden="true"><svg class="pc w" viewBox="0 0 48 48" aria-hidden="true"><use href="#p-K"/></svg><svg class="pc b" viewBox="0 0 48 48" aria-hidden="true"><use href="#p-Q"/></svg><svg class="pc w" viewBox="0 0 48 48" aria-hidden="true"><use href="#p-R"/></svg><svg class="pc b" viewBox="0 0 48 48" aria-hidden="true"><use href="#p-B"/></svg><svg class="pc w" viewBox="0 0 48 48" aria-hidden="true"><use href="#p-N"/></svg><svg class="pc b" viewBox="0 0 48 48" aria-hidden="true"><use href="#p-P"/></svg></div>
   <div class="sec"><b>1</b>Aprender las piezas</div>
   <div class="tiles" id="lessonList"></div>
   <div class="sec"><b>2</b>Jugar contra el robot</div>
   <div class="lv">
-    <button class="jm-btn mint" data-lv="easy"><span class="pc w"><i>🐥</i></span>Fácil<small>Robot distraído</small></button>
-    <button class="jm-btn orange" data-lv="mid"><span class="pc w"><i>🐴</i></span>Medio<small>Piensa un poco</small></button>
-    <button class="jm-btn pink" data-lv="hard"><span class="pc w"><i>👸</i></span>Difícil<small>Para campeones</small></button>
+    <button class="jm-btn mint" data-lv="easy"><svg class="pc w" viewBox="0 0 48 48" aria-hidden="true"><use href="#p-P"/></svg>Fácil<small>Robot distraído</small></button>
+    <button class="jm-btn orange" data-lv="mid"><svg class="pc w" viewBox="0 0 48 48" aria-hidden="true"><use href="#p-N"/></svg>Medio<small>Piensa un poco</small></button>
+    <button class="jm-btn pink" data-lv="hard"><svg class="pc w" viewBox="0 0 48 48" aria-hidden="true"><use href="#p-Q"/></svg>Difícil<small>Para campeones</small></button>
   </div>
   <details>
     <summary>Para papá y mamá</summary>
@@ -164,7 +169,7 @@ details li{margin:6px 0;color:var(--ink-2)}
 <section class="scr" id="play">
   <div class="stage">
     <div class="side">
-      <div class="top"><span class="pc w" id="tIc"><i>🤴</i></span><p id="tTx"><b>¡A jugar!</b></p></div>
+      <div class="top"><span class="tic" id="tIc"></span><p id="tTx"><b>¡A jugar!</b></p></div>
       <div class="caps" id="caps"><span id="capMine"></span><span id="capBot"></span></div>
       <div class="btns" id="btns"></div>
     </div>
@@ -280,9 +285,7 @@ function easyMove(s){
 }
 
 /* ================= DATOS PARA CHICOS ================= */
-const G={K:'🤴',Q:'👸',R:'🏰',B:'🧙',N:'🐴',P:'🐥'};
-const glyph=t=>G[t];
-const tok=(t,col)=>'<span class="pc '+col+(t==='K'?' k':'')+'"><i>'+G[t]+'</i></span>';
+const tok=(t,col)=>'<svg class="pc '+col+'" viewBox="0 0 48 48" aria-hidden="true"><use href="#p-'+t+'"/></svg>';
 const NAME={K:'el Rey',Q:'la Reina',R:'una Torre',B:'un Alfil',N:'un Caballo',P:'un Peón'};
 const LESSONS=[
  {id:'torre',t:'R',name:'La Torre',start:[7,0],stars:[[3,0],[3,4],[0,4]],
@@ -327,7 +330,7 @@ const boardEl=$('board');const cells=[];
 for(let r=0;r<8;r++)for(let c=0;c<8;c++){const d=document.createElement('button');d.className='sq '+((r+c)%2?'d':'l');d.setAttribute('aria-label','casilla '+'abcdefgh'[c]+(8-r));d.onclick=()=>tap(r,c);fr.appendChild(d);cells.push(d);}
 boardEl.appendChild(fr);}
 
-function setTop(icon,html,col){const t=$('tIc');t.className='pc '+(col||'w')+(icon===G.K?' k':'');t.firstChild.textContent=icon;$('tTx').innerHTML=html;}
+function setTop(t,html,col){$('tIc').innerHTML=tok(t,col||'w');$('tTx').innerHTML=html;}
 function show(id){for(const x of screens)x.classList.toggle('on',x.id===id);$('home').style.display=id==='menu'?'none':'';$('ttl').style.display=id==='menu'?'':'none';}
 
 function render(){
@@ -382,7 +385,7 @@ function startLesson(i){
   if(L.eat)S.left.forEach(x=>x[2]=1);
   S.s={b,t:'w',c:{},ep:null};
   autoSelect();
-  setTop(glyph(L.t),'<b>'+L.name+'</b>'+L.say);
+  setTop(L.t,'<b>'+L.name+'</b>'+L.say);
   $('btns').innerHTML='<button class="jm-btn sky" id="bAgain">🔁 Repetir</button><button class="jm-btn pink" id="bHear">🔊 Escuchar</button><button class="jm-btn sun" id="bNext">Siguiente ▶</button>';
   $('bAgain').onclick=()=>startLesson(i);$('bHear').onclick=()=>say(L.say);
   $('bNext').onclick=()=>i+1<LESSONS.length?startLesson(i+1):$('home').onclick();
@@ -424,7 +427,7 @@ function status(extra){
   if(S.busy)t='<b>El robot está pensando…</b>';
   else if(inCheck(s,'w'))t='<b>¡Jaque!</b> Tu Rey está en peligro. ¡Salvalo!';
   else t='<b>Te toca a vos</b> (blancas). Nivel '+LV[S.lv].name+'.';
-  setTop(S.busy?'🤖':glyph('K'),t+(extra?'<br>'+extra:''),S.busy?'b':'w');
+  setTop('K',t+(extra?'<br>'+extra:''),S.busy?'b':'w');
 }
 function gameTap(r,c){
   if(S.busy||S.over||S.s.t!=='w')return;
