@@ -1,7 +1,7 @@
 # 🎮 Juegos mágicos
 
 Portal de juegos educativos para chicos. Es una PWA: se instala en el celular o la tablet como una app,
-abre en pantalla completa y funciona sin internet. Anda en celular, tablet y PC.
+abre en pantalla completa y funciona sin internet. Anda en celular, tablet y PC. Este portal, fue creado para mis hijos, con el fin de que puedan jugar algo que los haga pensar, no caigan en adiccion ni publicidades.
 
 ## Juegos
 
