@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="icon" href="../icons/icon-192.png">
+<link rel="apple-touch-icon" href="../icons/icon-192.png">
+<title>Burbujas Mágicas</title>
+
+<meta name="theme-color" content="#0a0820">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Burbujas">
+
+<style>
+  *{ box-sizing:border-box; -webkit-tap-highlight-color:transparent; -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; }
+  html,body{
+    margin:0; padding:0; width:100%; height:100%; overflow:hidden;
+    background:#0a0820;
+    touch-action:none;
+    position:fixed; inset:0;
+    overscroll-behavior:none;
+  }
+  canvas{ position:fixed; inset:0; width:100%; height:100%; display:block; touch-action:none; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+
+<script>
+(function(){
+  const canvas = document.getElementById('c');
+  const ctx = canvas.getContext('2d');
+  let W = 0, H = 0, DPR = 1;
+
+  function resize(){
+    DPR = Math.min(window.devicePixelRatio || 1, 2);
+    W = window.innerWidth;
+    H = window.innerHeight;
+    canvas.width = Math.floor(W * DPR);
+    canvas.height = Math.floor(H * DPR);
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  const PALETTE = [
+    '#FF4D8D', '#FF9F1C', '#FFD60A', '#3DDC84',
+    '#2EC4FF', '#7B6CFF', '#C77DFF', '#FF6B6B', '#00E5C3'
+  ];
+
+  const rand = (a, b) => a + Math.random() * (b - a);
+  const pick = arr => arr[Math.floor(Math.random() * arr.length)];
+
+  // ---------- Fondo: estrellas titilantes ----------
+  const stars = [];
+  function makeStars(){
+    stars.length = 0;
+    const n = Math.floor((W * H) / 9000);
+    for(let i = 0; i < n; i++){
+      stars.push({
+        x: Math.random() * W,
+        y: Math.random() * H,
+        r: rand(0.6, 2.0),
+        ph: Math.random() * Math.PI * 2,
+        sp: rand(0.6, 2.2)
+      });
+    }
+  }
+  makeStars();
+  window.addEventListener('resize', makeStars);
+
+  // luces suaves de fondo que se mueven lento
+  const glows = [
+    {c:'#3a1c8f', x:0.2, y:0.3, r:0.55, sx:0.00007, sy:0.00005, p:0},
+    {c:'#0b5a9a', x:0.8, y:0.7, r:0.6, sx:0.00005, sy:0.00008, p:2},
+    {c:'#8a1c6b', x:0.5, y:0.9, r:0.5, sx:0.00009, sy:0.00006, p:4}
+  ];
+
+  // ---------- Burbujas ----------
+  const bubbles = [];
+  // cantidad de burbujas según la pantalla (en PC no se amontonan)
+  const TARGET = () => Math.max(8, Math.min(14, Math.round(Math.min(W, H * 1.3) / 55)));
+
+  function spawnBubble(fromBottom, atX, atY){
+    const minDim = Math.min(W, H);
+    const r = rand(minDim * 0.09, minDim * 0.16);
+    const b = {
+      r,
+      x: atX !== undefined ? atX : rand(r, W - r),
+      y: atY !== undefined ? atY : (fromBottom ? H + r + rand(0, 160) : rand(r, H - r)),
+      baseX: 0,
+      vy: rand(28, 62),
+      amp: rand(14, 40),
+      freq: rand(0.5, 1.3),
+      ph: rand(0, Math.PI * 2),
+      wob: rand(1.6, 3.2),
+      wobPh: rand(0, Math.PI * 2),
+      color: pick(PALETTE),
+      born: performance.now(),
+      grow: 0,
+      alive: true
+    };
+    b.baseX = b.x;
+    bubbles.push(b);
+    return b;
+  }
+
+  for(let i = 0; i < TARGET(); i++) spawnBubble(false);
+
+  // ---------- Partículas / efectos ----------
+  const particles = [];
+  const rings = [];
+  const flashes = [];
+
+  function hexToRgb(hex){
+    const n = parseInt(hex.slice(1), 16);
+    return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+  }
+  function rgba(hex, a){
+    const [r,g,b] = hexToRgb(hex);
+    return 'rgba('+r+','+g+','+b+','+a+')';
+  }
+
+  function popBubble(b){
+    b.alive = false;
+    const col = b.color;
+
+    // anillos expansivos
+    rings.push({x:b.x, y:b.y, r:b.r * 0.8, max:b.r * 2.6, life:0, dur:0.7, color:col, w:6});
+    rings.push({x:b.x, y:b.y, r:b.r * 0.5, max:b.r * 1.8, life:0, dur:0.55, color:'#ffffff', w:3});
+
+    // destello
+    flashes.push({x:b.x, y:b.y, r:b.r * 2.2, life:0, dur:0.35, color:col});
+
+    // chispas redondas (gotas de la burbuja)
+    const n = 26;
+    for(let i = 0; i < n; i++){
+      const a = (i / n) * Math.PI * 2 + rand(-0.2, 0.2);
+      const sp = rand(140, 460);
+      particles.push({
+        type:'dot', x:b.x + Math.cos(a) * b.r * 0.7, y:b.y + Math.sin(a) * b.r * 0.7,
+        vx:Math.cos(a) * sp, vy:Math.sin(a) * sp,
+        r:rand(3, 9), life:0, dur:rand(0.7, 1.3),
+        color: Math.random() < 0.3 ? '#ffffff' : col, g:rand(80, 220)
+      });
+    }
+    // estrellitas de colores
+    for(let i = 0; i < 12; i++){
+      const a = rand(0, Math.PI * 2);
+      const sp = rand(120, 380);
+      particles.push({
+        type:'star', x:b.x, y:b.y,
+        vx:Math.cos(a) * sp, vy:Math.sin(a) * sp - 60,
+        r:rand(8, 16), life:0, dur:rand(0.9, 1.6),
+        color: pick(PALETTE), g:rand(60, 160), rot:rand(0, Math.PI), vr:rand(-6, 6)
+      });
+    }
+    // confeti
+    for(let i = 0; i < 14; i++){
+      const a = rand(-Math.PI, 0);
+      const sp = rand(160, 420);
+      particles.push({
+        type:'conf', x:b.x, y:b.y,
+        vx:Math.cos(a) * sp, vy:Math.sin(a) * sp,
+        r:rand(5, 9), life:0, dur:rand(1.1, 1.9),
+        color: pick(PALETTE), g:rand(260, 420), rot:rand(0, Math.PI), vr:rand(-9, 9)
+      });
+    }
+
+    // al explotar, nace otra burbuja desde abajo (siempre hay burbujas)
+    setTimeout(() => spawnBubble(true), 350);
+  }
+
+  function ripple(x, y){
+    rings.push({x, y, r:6, max:70, life:0, dur:0.6, color:'#ffffff', w:3});
+    for(let i = 0; i < 6; i++){
+      const a = rand(0, Math.PI * 2);
+      const sp = rand(40, 130);
+      particles.push({
+        type:'dot', x, y, vx:Math.cos(a) * sp, vy:Math.sin(a) * sp,
+        r:rand(2, 5), life:0, dur:rand(0.5, 0.9), color:pick(PALETTE), g:0
+      });
+    }
+  }
+
+  // ---------- Entrada táctil ----------
+  function onDown(e){
+    e.preventDefault();
+    const x = e.clientX, y = e.clientY;
+    let best = null, bestD = Infinity;
+    for(const b of bubbles){
+      if(!b.alive) continue;
+      const d = Math.hypot(b.x - x, b.y - y);
+      // zona de toque generosa para manitos de 2 años
+      if(d <= b.r * 1.25 && d < bestD){ best = b; bestD = d; }
+    }
+    if(best){
+      popBubble(best);
+    } else {
+      ripple(x, y);
+    }
+  }
+  canvas.addEventListener('pointerdown', onDown, {passive:false});
+
+  // arrastrar el dedo también explota (más fácil para un bebé)
+  canvas.addEventListener('pointermove', e => {
+    if(e.pressure === 0 && e.pointerType !== 'mouse') return;
+    if(e.pointerType === 'mouse' && e.buttons === 0) return;
+    const x = e.clientX, y = e.clientY;
+    for(const b of bubbles){
+      if(b.alive && Math.hypot(b.x - x, b.y - y) <= b.r * 1.05){
+        popBubble(b);
+        break;
+      }
+    }
+  }, {passive:true});
+
+  // ---------- Dibujo ----------
+  function drawBackground(t){
+    const g = ctx.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, '#0a0820');
+    g.addColorStop(0.55, '#120a33');
+    g.addColorStop(1, '#1a0b3d');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, W, H);
+
+    ctx.globalCompositeOperation = 'lighter';
+    for(const gl of glows){
+      const gx = (gl.x + Math.sin(t * gl.sx * 1000 + gl.p) * 0.15) * W;
+      const gy = (gl.y + Math.cos(t * gl.sy * 1000 + gl.p) * 0.12) * H;
+      const gr = gl.r * Math.max(W, H);
+      const rg = ctx.createRadialGradient(gx, gy, 0, gx, gy, gr);
+      rg.addColorStop(0, rgba(gl.c, 0.38));
+      rg.addColorStop(1, rgba(gl.c, 0));
+      ctx.fillStyle = rg;
+      ctx.fillRect(0, 0, W, H);
+    }
+    ctx.globalCompositeOperation = 'source-over';
+
+    for(const s of stars){
+      const a = 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(t * s.sp + s.ph));
+      ctx.fillStyle = 'rgba(255,255,255,'+a.toFixed(3)+')';
+      ctx.beginPath();
+      ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  function drawBubble(b, t){
+    // squash & stretch + respiración
+    const w = Math.sin(t * b.wob + b.wobPh);
+    const sx = 1 + w * 0.07;
+    const sy = 1 - w * 0.07;
+    const pulse = 1 + Math.sin(t * 2.2 + b.ph) * 0.03;
+    const pop = Math.max(0, Math.min(1, b.grow));
+    // entrada con rebote
+    const ease = 1 - Math.pow(1 - pop, 3);
+    const back = ease + Math.sin(pop * Math.PI) * 0.12;
+    const R = Math.max(0.5, b.r * pulse * back);
+
+    ctx.save();
+    ctx.translate(b.x, b.y);
+    ctx.rotate(Math.sin(t * 0.8 + b.ph) * 0.12);
+    ctx.scale(sx, sy);
+
+    // halo brillante
+    ctx.globalCompositeOperation = 'lighter';
+    const halo = ctx.createRadialGradient(0, 0, R * 0.7, 0, 0, R * 1.55);
+    halo.addColorStop(0, rgba(b.color, 0.35));
+    halo.addColorStop(1, rgba(b.color, 0));
+    ctx.fillStyle = halo;
+    ctx.beginPath(); ctx.arc(0, 0, R * 1.55, 0, Math.PI * 2); ctx.fill();
+    ctx.globalCompositeOperation = 'source-over';
+
+    // cuerpo translúcido
+    const body = ctx.createRadialGradient(-R * 0.3, -R * 0.35, R * 0.1, 0, 0, R);
+    body.addColorStop(0, rgba(b.color, 0.55));
+    body.addColorStop(0.7, rgba(b.color, 0.38));
+    body.addColorStop(1, rgba(b.color, 0.85));
+    ctx.fillStyle = body;
+    ctx.beginPath(); ctx.arc(0, 0, R, 0, Math.PI * 2); ctx.fill();
+
+    // borde
+    ctx.lineWidth = Math.max(3, R * 0.045);
+    ctx.strokeStyle = 'rgba(255,255,255,0.75)';
+    ctx.stroke();
+
+    // brillo principal
+    ctx.fillStyle = 'rgba(255,255,255,0.85)';
+    ctx.beginPath();
+    ctx.ellipse(-R * 0.38, -R * 0.42, R * 0.2, R * 0.12, -0.7, 0, Math.PI * 2);
+    ctx.fill();
+    // brillo chico
+    ctx.fillStyle = 'rgba(255,255,255,0.6)';
+    ctx.beginPath(); ctx.arc(R * 0.42, R * 0.38, R * 0.07, 0, Math.PI * 2); ctx.fill();
+
+    // reflejo curvo inferior
+    ctx.strokeStyle = 'rgba(255,255,255,0.35)';
+    ctx.lineWidth = R * 0.05;
+    ctx.beginPath(); ctx.arc(0, 0, R * 0.78, 0.25 * Math.PI, 0.6 * Math.PI); ctx.stroke();
+
+    ctx.restore();
+  }
+
+  function drawStar(x, y, r, rot){
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(rot);
+    ctx.beginPath();
+    for(let i = 0; i < 10; i++){
+      const rr = i % 2 === 0 ? r : r * 0.45;
+      const a = (i / 10) * Math.PI * 2 - Math.PI / 2;
+      const px = Math.cos(a) * rr, py = Math.sin(a) * rr;
+      if(i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    }
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  }
+
+  // ---------- Bucle ----------
+  let last = performance.now();
+  function frame(now){
+    const dt = Math.max(0, Math.min(0.05, (now - last) / 1000));
+    last = now;
+    const t = now / 1000;
+
+    // actualizar burbujas
+    for(const b of bubbles){
+      if(!b.alive) continue;
+      b.y -= b.vy * dt;
+      b.x = b.baseX + Math.sin(t * b.freq + b.ph) * b.amp;
+      if(b.grow < 1) b.grow = Math.min(1, b.grow + dt * 1.6);
+
+      // estela de chispitas
+      if(Math.random() < dt * 5){
+        particles.push({
+          type:'dot', x:b.x + rand(-b.r * 0.4, b.r * 0.4), y:b.y + b.r * 0.9,
+          vx:rand(-12, 12), vy:rand(10, 40),
+          r:rand(1.5, 3.5), life:0, dur:rand(0.8, 1.4), color:b.color, g:-10
+        });
+      }
+      // si sale por arriba, reaparece desde abajo
+      if(b.y < -b.r * 1.8){
+        b.y = H + b.r + rand(20, 200);
+        b.baseX = rand(b.r, W - b.r);
+        b.grow = 0;
+      }
+    }
+    // limpiar muertas
+    for(let i = bubbles.length - 1; i >= 0; i--){
+      if(!bubbles[i].alive) bubbles.splice(i, 1);
+    }
+    while(bubbles.length < TARGET()) spawnBubble(true);
+
+    // dibujar
+    drawBackground(t);
+
+    for(const f of flashes){
+      f.life += dt;
+    }
+    ctx.globalCompositeOperation = 'lighter';
+    for(const f of flashes){
+      const p = f.life / f.dur;
+      if(p >= 1) continue;
+      const rr = f.r * (0.6 + p);
+      const g = ctx.createRadialGradient(f.x, f.y, 0, f.x, f.y, rr);
+      g.addColorStop(0, 'rgba(255,255,255,'+(0.8 * (1 - p)).toFixed(3)+')');
+      g.addColorStop(0.4, rgba(f.color, 0.5 * (1 - p)));
+      g.addColorStop(1, rgba(f.color, 0));
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.arc(f.x, f.y, rr, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.globalCompositeOperation = 'source-over';
+    for(let i = flashes.length - 1; i >= 0; i--) if(flashes[i].life >= flashes[i].dur) flashes.splice(i, 1);
+
+    for(const b of bubbles) drawBubble(b, t);
+
+    // anillos
+    for(let i = rings.length - 1; i >= 0; i--){
+      const r = rings[i];
+      r.life += dt;
+      const p = r.life / r.dur;
+      if(p >= 1){ rings.splice(i, 1); continue; }
+      const e = 1 - Math.pow(1 - p, 2);
+      const rr = r.r + (r.max - r.r) * e;
+      ctx.lineWidth = r.w * (1 - p) + 0.5;
+      ctx.strokeStyle = rgba(r.color, 0.9 * (1 - p));
+      ctx.beginPath(); ctx.arc(r.x, r.y, rr, 0, Math.PI * 2); ctx.stroke();
+    }
+
+    // partículas
+    for(let i = particles.length - 1; i >= 0; i--){
+      const p = particles[i];
+      p.life += dt;
+      const k = p.life / p.dur;
+      if(k >= 1){ particles.splice(i, 1); continue; }
+      p.vy += (p.g || 0) * dt;
+      p.vx *= (1 - dt * 1.2);
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      const alpha = 1 - k;
+      if(p.type === 'dot'){
+        ctx.fillStyle = rgba(p.color, alpha);
+        ctx.beginPath(); ctx.arc(p.x, p.y, p.r * (1 - k * 0.5), 0, Math.PI * 2); ctx.fill();
+      } else if(p.type === 'star'){
+        p.rot += p.vr * dt;
+        ctx.fillStyle = rgba(p.color, alpha);
+        drawStar(p.x, p.y, p.r * (1 - k * 0.3), p.rot);
+      } else {
+        p.rot += p.vr * dt;
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.rotate(p.rot);
+        ctx.fillStyle = rgba(p.color, alpha);
+        ctx.fillRect(-p.r, -p.r * 0.5, p.r * 2, p.r);
+        ctx.restore();
+      }
+    }
+
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+})();
+</script>
+<script src="comun.js" data-hold="1" data-pos="tl"></script>
+</body>
+</html>

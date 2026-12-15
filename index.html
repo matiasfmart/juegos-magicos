@@ -1,0 +1,1286 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Juegos mágicos</title>
+<meta name="theme-color" content="#8b5cf6">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Juegos">
+
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: #111827; font-family: "Arial Rounded MT Bold", "Nunito", system-ui, sans-serif; user-select: none; cursor: none; }
+  #stage { position: fixed; inset: 0; transition: background 0.6s; }
+  .item { position: absolute; transform: translate(-50%, -50%) scale(0.2); font-weight: 900; line-height: 1; pointer-events: none;
+          animation: pop 3.2s ease-out forwards; text-shadow: 0 8px 0 rgba(0,0,0,0.25); white-space: nowrap; }
+  @keyframes pop {
+    0%   { transform: translate(-50%, -50%) scale(0.2) rotate(-15deg); opacity: 0; }
+    12%  { transform: translate(-50%, -50%) scale(1.15) rotate(5deg); opacity: 1; }
+    22%  { transform: translate(-50%, -50%) scale(1) rotate(0deg); }
+    75%  { opacity: 1; }
+    100% { transform: translate(-50%, -60%) scale(0.9); opacity: 0; }
+  }
+  .label { display: block; font-size: 0.22em; text-align: center; margin-top: 0.1em; text-shadow: 0 3px 0 rgba(0,0,0,0.25); }
+  .dot { position: absolute; border-radius: 50%; pointer-events: none; transform: translate(-50%, -50%); animation: fade 1.2s ease-out forwards; }
+  @keyframes fade { from { opacity: 0.9; } to { opacity: 0; transform: translate(-50%, -50%) scale(2.5); } }
+  #start { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 24px;
+           background: linear-gradient(135deg, #fde68a, #fca5a5, #a5b4fc); cursor: default; z-index: 10; text-align: center; padding: 24px; }
+  #start h1 { font-size: clamp(32px, 6vw, 64px); color: #1f2937; }
+  #start p { font-size: clamp(16px, 2.2vw, 22px); color: #374151; max-width: 640px; line-height: 1.4; }
+  #start button.legacy { font-size: 32px; font-weight: 900; padding: 22px 56px; border: none; border-radius: 999px; background: #22c55e; color: white;
+                  box-shadow: 0 8px 0 #15803d; cursor: pointer; font-family: inherit; }
+  #start button.legacy:active { transform: translateY(6px); box-shadow: 0 2px 0 #15803d; }
+  #start label { font-size: 18px; color: #374151; display: flex; gap: 8px; align-items: center; }
+  .btns { display: flex; gap: 20px; flex-wrap: wrap; justify-content: center; }
+  #start button.legacy.blue { background: #3b82f6; box-shadow: 0 8px 0 #1d4ed8; }
+  #start button.legacy.blue:active { box-shadow: 0 2px 0 #1d4ed8; }
+  #writer { position: fixed; inset: 0; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 2vh; z-index: 4; padding: 4vw; }
+  #word { display: flex; flex-wrap: wrap; justify-content: center; font-weight: 900; line-height: 1.05; min-height: 1.1em; }
+  #word span { display: inline-block; text-shadow: 0 8px 0 rgba(0,0,0,0.3); }
+  #word span.new { animation: drop 0.35s ease-out; }
+  #word span.jump { animation: jump 0.5s ease-out; }
+  #word span.space { width: 0.45em; }
+  @keyframes drop { from { transform: translateY(-40%) scale(1.4); opacity: 0; } to { transform: none; opacity: 1; } }
+  @keyframes jump { 0% { transform: none; } 40% { transform: translateY(-25%) scale(1.15); } 100% { transform: none; } }
+  #caret { display: inline-block; width: 0.08em; background: rgba(255,255,255,0.7); margin-left: 0.05em; animation: blink 1s steps(1) infinite; }
+  @keyframes blink { 50% { opacity: 0; } }
+  #whelp { color: rgba(255,255,255,0.6); font-size: clamp(16px, 2.4vw, 26px); text-align: center; line-height: 1.6; }
+  #whelp b { background: rgba(255,255,255,0.15); padding: 2px 10px; border-radius: 8px; color: white; }
+  #pics { display: flex; gap: 3vw; justify-content: center; align-items: flex-end; height: 26vh; }
+  .pic { line-height: 1; text-align: center; color: white; font-weight: 900; animation: picpop 4.2s ease-out forwards; }
+  .pic .label { font-size: 0.25em; }
+  @keyframes picpop {
+    0% { transform: scale(0.2) rotate(-15deg); opacity: 0; }
+    10% { transform: scale(1.2) rotate(5deg); opacity: 1; }
+    18% { transform: scale(1); }
+    85% { opacity: 1; }
+    100% { transform: translateY(-10%); opacity: 0; }
+  }
+  #wbtns { position: fixed; top: 16px; right: 16px; display: flex; gap: 12px; z-index: 7; }
+  .kbtn { font-family: inherit; font-size: clamp(18px, 2.4vw, 28px); font-weight: 900; padding: 12px 22px; border: none; border-radius: 18px;
+          color: white; cursor: pointer; box-shadow: 0 6px 0 rgba(0,0,0,0.35); }
+  .kbtn:active { transform: translateY(4px); box-shadow: 0 2px 0 rgba(0,0,0,0.35); }
+  .kbtn.y { background: #f59e0b; } .kbtn.p { background: #8b5cf6; } .kbtn.g { background: #22c55e; } .kbtn.r { background: #ef4444; }
+  #albumCount { background: rgba(0,0,0,0.25); border-radius: 999px; padding: 0 10px; margin-left: 6px; }
+  .bump { animation: bump 0.6s ease-out; }
+  @keyframes bump { 40% { transform: scale(1.35) rotate(-6deg); } }
+  .ov { position: fixed; inset: 0; z-index: 8; display: none; flex-direction: column; align-items: center; background: #0f172a; color: white;
+        padding: 3vh 4vw; overflow-y: auto; cursor: default; }
+  .ovhead { width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-bottom: 3vh; }
+  .ovhead h2 { font-size: clamp(26px, 4vw, 48px); }
+  #agrid { width: 100%; display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 18px; }
+  .card { background: linear-gradient(160deg, #1e293b, #334155); border: 4px solid #fbbf24; border-radius: 22px; padding: 16px 8px; text-align: center;
+          cursor: pointer; box-shadow: 0 6px 0 rgba(0,0,0,0.4); transition: transform 0.15s; }
+  .card:hover { transform: rotate(-2deg) scale(1.04); }
+  .card .em { font-size: 72px; line-height: 1.1; }
+  .card .w { font-size: 24px; font-weight: 900; margin-top: 6px; color: #fde68a; }
+  .card .n { font-size: 14px; color: #94a3b8; margin-top: 4px; }
+  #aempty { font-size: 24px; color: #94a3b8; text-align: center; margin-top: 10vh; line-height: 1.6; }
+  #stitle { font-size: clamp(28px, 4.5vw, 56px); color: #fde68a; text-align: center; }
+  #stext { max-width: 1100px; margin: 3vh 0; font-size: clamp(26px, 3.6vw, 46px); line-height: 1.5; font-weight: 800; }
+  #stext p { margin-bottom: 0.5em; opacity: 0.3; transition: opacity 0.3s; }
+  #stext p.cur { opacity: 1; }
+  #stext span.tk { border-radius: 10px; padding: 0 3px; transition: background 0.15s; }
+  #stext span.tk.on { background: #3b82f6; }
+  #stext span.key { color: #4ade80; }
+  .sbtns { display: flex; gap: 16px; margin-top: auto; padding-top: 2vh; }
+  .thinking { font-size: 80px; animation: bump 1s infinite; text-align: center; margin-top: 10vh; }
+  #start { justify-content: flex-start !important; overflow-y: auto; gap: 0 !important; padding: 4vh 4vw 6vh !important; }
+  #start h1 { margin-bottom: 6px; }
+  #start .sub { font-size: 16px; margin-bottom: 3vh; }
+  .theme { width: 100%; max-width: 1200px; margin-bottom: 3.5vh; text-align: left; }
+  .theme h2 { font-size: clamp(22px, 3vw, 34px); color: #1f2937; margin-bottom: 14px; }
+  .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 18px; }
+  .gcard { font-family: inherit; border: none; border-radius: 26px; padding: 22px 16px; color: white; cursor: pointer; text-align: center;
+           display: flex; flex-direction: column; align-items: center; gap: 6px; box-shadow: 0 8px 0 rgba(0,0,0,0.25); transition: transform 0.12s; }
+  .gcard:hover { transform: translateY(-4px) rotate(-1deg); }
+  .gcard:active { transform: translateY(5px); box-shadow: 0 3px 0 rgba(0,0,0,0.25); }
+  .gcard .ge { font-size: 64px; line-height: 1.1; }
+  .gcard b { font-size: 24px; }
+  .gcard small { font-size: 15px; opacity: 0.92; line-height: 1.3; }
+  .c-pink { background: #ec4899; } .c-blue { background: #3b82f6; } .c-yellow { background: #f59e0b; } .c-purple { background: #8b5cf6; }
+  .c-green { background: #22c55e; } .c-orange { background: #f97316; } .c-teal { background: #14b8a6; } .c-red { background: #ef4444; }
+  .settings { display: flex; flex-wrap: wrap; gap: 14px 28px; justify-content: center; align-items: center; background: rgba(255,255,255,0.5);
+              padding: 14px 22px; border-radius: 18px; max-width: 1200px; }
+  #starsHome { font-size: 20px; font-weight: 900; color: #1f2937; }
+  .kbtn.b { background: #0ea5e9; }
+  #homeBtn { position: fixed; top: 16px; left: 16px; z-index: 9; display: none; }
+  #mathview { position: fixed; inset: 0; display: none; flex-direction: column; align-items: center; justify-content: flex-start; padding: 2.5vh 3vw; z-index: 4; color: white; }
+  #mtop { width: 100%; display: flex; justify-content: center; gap: 30px; font-size: clamp(18px, 2.4vw, 28px); font-weight: 900; color: #fde68a; min-height: 50px; align-items: center; }
+  #mq { font-size: clamp(26px, 4.2vw, 52px); font-weight: 900; text-align: center; margin: 1vh 0; min-height: 1.2em; }
+  #marea { flex: 1; width: 100%; display: flex; align-items: center; justify-content: center; gap: 3vw; min-height: 0; }
+  #mans { font-size: clamp(60px, 12vh, 130px); font-weight: 900; min-height: 1.1em; color: #fde68a; text-shadow: 0 6px 0 rgba(0,0,0,0.3); }
+  #mhelp { color: rgba(255,255,255,0.6); font-size: clamp(15px, 2vw, 22px); text-align: center; min-height: 1.4em; }
+  #mhelp b { background: rgba(255,255,255,0.15); padding: 2px 10px; border-radius: 8px; color: white; }
+  .mgrid { display: grid; gap: 0.15em; justify-content: center; align-content: center; }
+  .mgrid span { line-height: 1.1; text-align: center; transition: transform 0.2s; display: inline-block; }
+  .mgrid span.in { animation: drop 0.3s ease-out; }
+  .mgrid span.lit { transform: scale(1.35); filter: drop-shadow(0 0 12px #fde047); }
+  .mgrid .gap { width: 0.4em; }
+  .mbig { font-size: clamp(80px, 22vh, 240px); font-weight: 900; color: #fde68a; text-shadow: 0 8px 0 rgba(0,0,0,0.3); }
+  .side { flex: 1; max-width: 46vw; height: 100%; border: 6px solid rgba(255,255,255,0.25); border-radius: 30px; display: flex; flex-direction: column;
+          align-items: center; justify-content: center; cursor: pointer; transition: transform 0.15s, border-color 0.2s, background 0.2s; padding: 2vh 1vw; }
+  .side:hover { transform: scale(1.02); border-color: rgba(255,255,255,0.6); }
+  .side.ok { border-color: #4ade80; background: rgba(74,222,128,0.15); }
+  .side.bad { border-color: #f87171; background: rgba(248,113,113,0.12); }
+  .side .arrow { font-size: clamp(30px, 5vh, 54px); opacity: 0.7; margin-top: 1vh; }
+  .side .cnt { font-size: clamp(30px, 6vh, 64px); font-weight: 900; color: #fde68a; min-height: 1.1em; }
+  .shake { animation: shake 0.4s; }
+  @keyframes shake { 25% { transform: translateX(-12px); } 75% { transform: translateX(12px); } }
+  a.gcard { text-decoration: none; }
+  .c-sky { background: #0ea5e9; } .c-violet { background: #7c3aed; } .c-lime { background: #65a30d; } .c-rose { background: #e11d48; }
+  .c-cyan { background: #0891b2; } .c-slate { background: #334155; } .c-amber { background: #d97706; } .c-chess { background: #4f46e5; }
+  .c-chess .ge { font-family: "Segoe UI Symbol", "DejaVu Sans", "Noto Sans Symbols2", "Apple Symbols", serif; }
+  .theme h2 .age { font-size: 0.55em; font-weight: 700; color: #6b7280; background: rgba(255,255,255,0.6); padding: 3px 10px; border-radius: 999px; vertical-align: middle; white-space: nowrap; }
+
+  .c-indigo { background: #4f46e5; }
+  .c-indigo .ge { font-family: "Segoe UI Symbol", "DejaVu Sans", "Noto Sans Symbols2", "Apple Symbols", serif; }
+  #homeBtn.hold::after { content: ' mantené'; font-size: 14px; vertical-align: middle; }
+  #homeBtn.holding { background: #ef4444; }
+  /* ---- teclado en pantalla (celular / tablet) ---- */
+  #vkbd { position: fixed; left: 0; right: 0; bottom: 0; z-index: 7; display: none; flex-direction: column; gap: 6px;
+          padding: 8px 6px calc(8px + env(safe-area-inset-bottom)); background: rgba(15,23,42,0.92); }
+  #vkbd .row { display: flex; gap: 6px; justify-content: center; }
+  #vkbd button { flex: 1; max-width: 90px; min-height: 52px; border: none; border-radius: 12px; font-family: inherit; font-size: 26px; font-weight: 900;
+                 color: white; box-shadow: 0 4px 0 rgba(0,0,0,0.4); touch-action: manipulation; }
+  #vkbd button:active { transform: translateY(3px); box-shadow: 0 1px 0 rgba(0,0,0,0.4); }
+  #vkbd button.wide { max-width: 240px; flex: 3; font-size: 20px; }
+  body.touch #writer { padding-top: 70px; }
+  body.touch.kb #writer, body.touch.kb #mathview { padding-bottom: var(--kbh, 0px); }
+  body.touch #pics { height: 15vh; }
+  body.touch #whelp, body.touch #hint { display: none; }
+  @media (max-width: 640px) {
+    .kbtn { font-size: 15px; padding: 9px 11px; border-radius: 14px; }
+    #wbtns { gap: 6px; top: 12px; right: 8px; }
+    #homeBtn { top: 12px; left: 8px; }
+    .gcard .ge { font-size: 48px; } .gcard b { font-size: 20px; }
+    .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    .gcard small { display: none; }
+    #start h1 { font-size: 34px; }
+    #mtop { padding-left: 60px; gap: 14px; }
+    #agrid { grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); }
+    .card .em { font-size: 54px; }
+  }
+  #hint { position: fixed; bottom: 10px; right: 14px; font-size: 13px; color: rgba(255,255,255,0.35); z-index: 5; }
+</style>
+</head>
+<body>
+<div id="stage"></div>
+<div id="hint">Para salir: mantené apretada la tecla Esc</div>
+
+<div id="start">
+  <h1>🎮 Juegos mágicos</h1>
+  <p class="sub">Elegí un juego · Se abre en pantalla completa · Para volver acá: botón 🏠 o mantené apretada la tecla <b>Esc</b></p>
+
+  <section class="theme">
+    <h2>👶 Para los más chiquitos <span class="age">2 a 3 años</span></h2>
+    <div class="cards">
+      <button class="gcard c-pink" data-go="baby"><span class="ge">🎹</span><b>Teclado mágico</b><small>Cualquier tecla o toque hace aparecer letras y animales</small></button>
+      <a class="gcard c-sky" href="juegos/toca-y-aprende.html"><span class="ge">🌈</span><b>Toca y aprende</b><small>Cada toque pinta la pantalla y dice una palabra</small></a>
+      <a class="gcard c-indigo" href="juegos/burbujas.html"><span class="ge">🫧</span><b>Burbujas mágicas</b><small>Explotá las burbujas de colores</small></a>
+      <a class="gcard c-green" href="juegos/goles.html"><span class="ge">⚽</span><b>¡A meter goles!</b><small>Tocá el arco y pateá al gol</small></a>
+    </div>
+  </section>
+
+  <section class="theme">
+    <h2>🔤 Letras y palabras <span class="age">4 a 6 años</span></h2>
+    <div class="cards">
+      <button class="gcard c-blue" data-go="write"><span class="ge">✏️</span><b>Escribir y escuchar</b><small>Escribí una palabra y escuchá cómo suena</small></button>
+      <a class="gcard c-violet" href="juegos/arma-la-palabra.html"><span class="ge">🔤</span><b>Arma la palabra</b><small>Mirá el dibujo y poné las letras en orden</small></a>
+      <button class="gcard c-yellow" data-go="album"><span class="ge">📒</span><b>Mi álbum</b><small>Las figuritas de las palabras que ya escribiste</small></button>
+      <button class="gcard c-purple" data-go="cuento"><span class="ge">📖</span><b>Cuentos</b><small>Un cuento inventado con tus palabras</small></button>
+      <button class="gcard c-lime" data-go="cancion"><span class="ge">🎵</span><b>Canciones</b><small>Una canción con tus palabras, tipo karaoke</small></button>
+    </div>
+  </section>
+
+  <section class="theme">
+    <h2>🔢 Números <span class="age">4 a 6 años</span></h2>
+    <div class="cards">
+      <button class="gcard c-orange" data-go="magic"><span class="ge">🪄</span><b>Número mágico</b><small>Escribí un número y aparecen esa cantidad de dibujitos</small></button>
+      <button class="gcard c-teal" data-go="count"><span class="ge">🐸</span><b>¿Cuántos hay?</b><small>Contá los dibujitos y escribí el número</small></button>
+      <button class="gcard c-red" data-go="compare"><span class="ge">⚖️</span><b>¿Dónde hay más?</b><small>Elegí el lado que tiene más</small></button>
+    </div>
+  </section>
+
+  <section class="theme">
+    <h2>🧠 Pensar y desafíos <span class="age">5 años en adelante</span></h2>
+    <div class="cards">
+      <a class="gcard c-rose" href="juegos/trivia.html"><span class="ge">❓</span><b>Trivia divertida</b><small>Preguntas con dibujitos, fácil o difícil</small></a>
+      <a class="gcard c-chess" href="juegos/ajedrez.html"><span class="ge">♞</span><b>Ajedrez para campeones</b><small>Aprendé cada pieza y jugá contra el robot</small></a>
+      <a class="gcard c-cyan" href="juegos/vierte.html"><span class="ge">🧪</span><b>Vierte</b><small>Ordená los colores en las botellas</small></a>
+      <a class="gcard c-slate" href="juegos/buscaminas.html"><span class="ge">💣</span><b>Buscaminas</b><small>Descubrí las casillas sin pisar una mina</small></a>
+      <a class="gcard c-amber" href="juegos/torre-alta.html"><span class="ge">🏗️</span><b>Torre alta</b><small>Soltá cada piso justo encima del anterior</small></a>
+    </div>
+  </section>
+
+  <div class="settings">
+    <span id="starsHome">⭐ 0 estrellas</span>
+    <label><input type="checkbox" id="voice" checked> Con voz</label>
+    <label><input type="checkbox" id="beep" checked> Con sonidos y música</label>
+    <label id="aiLabel"><input type="checkbox" id="ai" checked> ✨ Usar Claude (palabras nuevas, cuentos y canciones)</label>
+  </div>
+</div>
+
+<button id="homeBtn" class="kbtn b">🏠</button>
+<div id="vkbd"></div>
+
+<div id="mathview">
+  <div id="mtop"><span id="mlevel"></span><span id="mstars">⭐ 0</span></div>
+  <div id="mq"></div>
+  <div id="marea"></div>
+  <div id="mans"></div>
+  <div id="mhelp"></div>
+</div>
+
+<div id="writer">
+  <div id="pic" style="font-size:min(30vh,40vw);line-height:1;min-height:1em;"></div>
+  <div id="pics"></div>
+  <div id="word"></div>
+  <div id="whelp">Escribí una palabra · <b>Enter</b> para escucharla · <b>⌫</b> para borrar</div>
+  <div id="wbtns">
+    <button class="kbtn y" id="bAlbum">📒 Álbum<span id="albumCount">0</span></button>
+    <button class="kbtn p" id="bCuento">📖 Cuento</button>
+    <button class="kbtn g" id="bCancion">🎵 Canción</button>
+  </div>
+</div>
+
+<div id="album" class="ov">
+  <div class="ovhead">
+    <h2>📒 Mis figuritas: <span id="acount">0</span></h2>
+    <button class="kbtn r close">✖ Cerrar</button>
+  </div>
+  <div id="agrid"></div>
+  <div id="aempty">Todavía no hay figuritas.<br>Escribí una palabra como <b>SOL</b> o <b>PERRO</b> y apretá <b>Enter</b> para ganar la primera ⭐</div>
+</div>
+
+<div id="story" class="ov">
+  <h2 id="stitle"></h2>
+  <div id="stext"></div>
+  <div class="sbtns">
+    <button class="kbtn g" id="sAgain">🔁 Leer otra vez</button>
+    <button class="kbtn p" id="sNew">✨ Otro cuento</button>
+    <button class="kbtn r close">✖ Cerrar</button>
+  </div>
+</div>
+
+<script>
+const IS_TOUCH = (window.matchMedia && matchMedia('(pointer: coarse)').matches) || 'ontouchstart' in window;
+if (IS_TOUCH) {
+  document.body.classList.add('touch');
+  document.querySelector('#start .sub').textContent = 'Elegí un juego · Para volver acá, tocá 🏠 (en el Teclado mágico, mantenelo apretado)';
+}
+const stage = document.getElementById('stage');
+const startEl = document.getElementById('start');
+let running = false;
+
+const COLORS = ['#f87171','#fb923c','#facc15','#4ade80','#22d3ee','#60a5fa','#a78bfa','#f472b6','#ffffff'];
+const BGS = ['#111827','#1e1b4b','#042f2e','#3b0764','#172554','#1c1917'];
+
+const LETTERS = { a:'a', b:'be', c:'ce', d:'de', e:'e', f:'efe', g:'ge', h:'hache', i:'i', j:'jota', k:'ka', l:'ele', m:'eme',
+  n:'ene', 'ñ':'eñe', o:'o', p:'pe', q:'cu', r:'erre', s:'ese', t:'te', u:'u', v:'ve', w:'doble ve', x:'equis', y:'ye', z:'zeta' };
+const NUMBERS = ['cero','uno','dos','tres','cuatro','cinco','seis','siete','ocho','nueve'];
+const ANIMALS = [
+  ['🐶','perro','guau guau'], ['🐱','gato','miau'], ['🐮','vaca','muuu'], ['🐷','chancho','oinc oinc'],
+  ['🐸','sapo','croac'], ['🦁','león','groaar'], ['🐔','gallina','coc co co'], ['🐑','oveja','beee'],
+  ['🐴','caballo','iiiii'], ['🦆','pato','cuac cuac'], ['🐵','mono','u u a a'], ['🐘','elefante','tuuu'],
+  ['🐟','pez','glu glu'], ['🐻','oso','grrr'], ['🐰','conejo','salta salta'], ['🦉','búho','uh uh']
+];
+const SHAPES = [['⭐','estrella'],['❤️','corazón'],['☀️','sol'],['🌙','luna'],['🎈','globo'],['🌈','arcoíris'],['🚗','auto'],['🚂','tren']];
+
+let audioCtx = null;
+function beep() {
+  if (!document.getElementById('beep').checked || !audioCtx) return;
+  try {
+    const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+    const notes = [262, 294, 330, 349, 392, 440, 494, 523];
+    o.type = 'triangle';
+    o.frequency.value = notes[Math.floor(Math.random() * notes.length)];
+    g.gain.setValueAtTime(0.15, audioCtx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.4);
+    o.connect(g); g.connect(audioCtx.destination);
+    o.start(); o.stop(audioCtx.currentTime + 0.4);
+  } catch (e) {}
+}
+
+let esVoice = null;
+function pickVoice() {
+  try {
+    const vs = speechSynthesis.getVoices();
+    esVoice = vs.find(v => /es[-_]AR/i.test(v.lang)) || vs.find(v => /es[-_](419|MX|US)/i.test(v.lang)) || vs.find(v => /^es/i.test(v.lang)) || null;
+  } catch (e) {}
+}
+try { pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; } catch (e) {}
+
+let lastSpeak = 0;
+function say(text, force, rate) {
+  if (!document.getElementById('voice').checked) return;
+  try {
+    const now = Date.now();
+    if (!force && now - lastSpeak < 350) return; // evita que se trabe si aporrea el teclado
+    lastSpeak = now;
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = esVoice ? esVoice.lang : 'es-ES';
+    if (esVoice) u.voice = esVoice;
+    u.rate = rate || 0.9; u.pitch = 1.3;
+    speechSynthesis.speak(u);
+  } catch (e) {}
+}
+
+function rand(a) { return a[Math.floor(Math.random() * a.length)]; }
+
+function show(main, label) {
+  const el = document.createElement('div');
+  el.className = 'item';
+  const size = Math.min(window.innerWidth, window.innerHeight) * (0.35 + Math.random() * 0.2);
+  el.style.fontSize = size + 'px';
+  el.style.color = rand(COLORS);
+  el.style.left = (20 + Math.random() * 60) + '%';
+  el.style.top = (25 + Math.random() * 45) + '%';
+  el.textContent = main;
+  if (label) {
+    const l = document.createElement('span');
+    l.className = 'label';
+    l.textContent = label;
+    el.appendChild(l);
+  }
+  if (mode === 'write') { // en modo escribir, el dibujito aparece arriba de la palabra, en su propio espacio
+    el.className = 'pic';
+    el.style.fontSize = Math.min(window.innerHeight * (IS_TOUCH ? 0.11 : 0.22), window.innerWidth * 0.18) + 'px';
+    el.style.left = el.style.top = '';
+    const pics = document.getElementById('pics');
+    pics.appendChild(el);
+    while (pics.children.length > 4) pics.firstChild.remove();
+    setTimeout(() => el.remove(), 4200);
+    return;
+  }
+  stage.appendChild(el);
+  setTimeout(() => el.remove(), 3300);
+  // no más de 6 cosas a la vez
+  const items = stage.querySelectorAll('.item');
+  if (items.length > 6) items[0].remove();
+  if (Math.random() < 0.15) stage.style.background = rand(BGS);
+}
+
+// ================= MODO ESCRIBIR =================
+
+// Nombres de la familia: agregá los que quieras  →  'nombre': 'emoji'
+const FAMILIA = {
+  'Máximo': '👦⭐',
+  'Mamá': '👩❤️',
+  'Papá': '👨❤️',
+};
+
+// Palabras que muestran un dibujito al leerlas (se reconocen con o sin tilde)
+const PALABRAS = {
+  // animales
+  'perro':'🐶','gato':'🐱','gata':'🐱','vaca':'🐮','chancho':'🐷','cerdo':'🐷','sapo':'🐸','rana':'🐸','león':'🦁',
+  'gallina':'🐔','pollo':'🐥','pollito':'🐥','oveja':'🐑','caballo':'🐴','pato':'🦆','mono':'🐵','elefante':'🐘',
+  'pez':'🐟','oso':'🐻','conejo':'🐰','búho':'🦉','araña':'🕷️','abeja':'🐝','mariposa':'🦋','víbora':'🐍',
+  'serpiente':'🐍','tortuga':'🐢','jirafa':'🦒','tigre':'🐯','cebra':'🦓','dinosaurio':'🦖','dino':'🦖',
+  'ballena':'🐋','delfín':'🐬','tiburón':'🦈','pulpo':'🐙','ratón':'🐭','caracol':'🐌','hormiga':'🐜',
+  'vaquita':'🐞','unicornio':'🦄','dragón':'🐉','pingüino':'🐧','loro':'🦜','gusano':'🪱','cocodrilo':'🐊',
+  'lobo':'🐺','zorro':'🦊','koala':'🐨','panda':'🐼','pájaro':'🐦','burro':'🫏','cangrejo':'🦀','cerdito':'🐷',
+  // comida
+  'manzana':'🍎','banana':'🍌','pera':'🍐','uva':'🍇','frutilla':'🍓','naranja':'🍊','sandía':'🍉','limón':'🍋',
+  'pan':'🍞','queso':'🧀','leche':'🥛','huevo':'🥚','pizza':'🍕','helado':'🍦','torta':'🎂','galletita':'🍪',
+  'chocolate':'🍫','caramelo':'🍬','agua':'💧','zanahoria':'🥕','tomate':'🍅','papas':'🍟','pancho':'🌭',
+  'hamburguesa':'🍔','jugo':'🧃','choclo':'🌽','milanesa':'🥩','fideos':'🍝','pochoclo':'🍿',
+  // cosas
+  'auto':'🚗','tren':'🚂','avión':'✈️','barco':'⛵','moto':'🏍️','bici':'🚲','bicicleta':'🚲','colectivo':'🚌',
+  'camión':'🚚','bomberos':'🚒','policía':'🚓','cohete':'🚀','casa':'🏠','sol':'☀️','luna':'🌙','estrella':'⭐',
+  'nube':'☁️','lluvia':'🌧️','arcoíris':'🌈','flor':'🌸','árbol':'🌳','fuego':'🔥','nieve':'❄️','mar':'🌊',
+  'pelota':'⚽','globo':'🎈','regalo':'🎁','libro':'📖','lápiz':'✏️','reloj':'⌚','teléfono':'📱','robot':'🤖',
+  'corazón':'❤️','beso':'💋','música':'🎵','guitarra':'🎸','tambor':'🥁','cumpleaños':'🎂','juguete':'🧸',
+  'osito':'🧸','zapato':'👟','gorro':'🧢','cama':'🛏️','playa':'🏖️','fútbol':'⚽','dado':'🎲',
+  // personas
+  'bebé':'👶','nene':'👦','nena':'👧','abuela':'👵','abuelo':'👴','abu':'👵','hermano':'👦','hermana':'👧',
+  'amigo':'🧒','rey':'🤴','reina':'👸','princesa':'👸','pirata':'🏴‍☠️','payaso':'🤡','fantasma':'👻',
+  'monstruo':'👾','bruja':'🧙','mago':'🧙','hola':'👋','chau':'👋','familia':'👨‍👩‍👦',
+};
+
+function norm(s) { return s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, ''); }
+
+const DICT = {};
+for (const [w, em] of Object.entries(PALABRAS)) DICT[norm(w)] = { w, em };
+for (const [w, em] of Object.entries(FAMILIA)) DICT[norm(w)] = { w, em };
+
+function lookup(word) {
+  const n = norm(word);
+  const tries = [n];
+  if (n.endsWith('es')) tries.push(n.slice(0, -2));
+  if (n.endsWith('s')) tries.push(n.slice(0, -1));
+  for (const suf of ['ito', 'ita', 'itos', 'itas']) {
+    if (n.endsWith(suf)) { const base = n.slice(0, -suf.length); tries.push(base + 'o', base + 'a', base); }
+  }
+  for (const t of tries) if (DICT[t]) return DICT[t];
+  return null;
+}
+
+let mode = 'baby';
+let text = '';
+const wordEl = document.getElementById('word');
+const writerEl = document.getElementById('writer');
+
+function renderWord(animateLast) {
+  wordEl.innerHTML = '';
+  const len = Math.max(text.length, 4);
+  const size = Math.min(window.innerHeight * (IS_TOUCH ? 0.14 : 0.26), window.innerWidth * 0.9 / (len * 0.68));
+  wordEl.style.fontSize = size + 'px';
+  [...text].forEach((ch, i) => {
+    const s = document.createElement('span');
+    if (ch === ' ') { s.className = 'space'; }
+    else {
+      s.textContent = ch;
+      s.style.color = COLORS[i % (COLORS.length - 1)];
+      if (animateLast && i === text.length - 1) s.classList.add('new');
+    }
+    wordEl.appendChild(s);
+  });
+  const c = document.createElement('span');
+  c.id = 'caret'; c.innerHTML = '&nbsp;';
+  wordEl.appendChild(c);
+}
+
+// ---- Claude adivina el emoji de palabras que no están en la lista ----
+let sampler = null;
+try { window.claude && claude.use('sample').then(s => { sampler = s; }).catch(() => {}); } catch (e) {}
+let aiBlocked = false;
+const aiCache = {};
+try { Object.assign(aiCache, JSON.parse(localStorage.getItem('emojiCache') || '{}')); } catch (e) {}
+
+async function askClaude(words) {
+  const missing = [...new Set(words.map(norm))].filter(n => !lookup(n) && !(n in aiCache));
+  if (!missing.length || !useAI()) return;
+  if (!sampler) { try { sampler = window.claude ? await claude.use('sample') : null; } catch (e) {} }
+  if (!sampler) return;
+  const prompt =
+`Un nene que está aprendiendo a leer escribió estas palabras en español (pueden faltar tildes o la ñ, o tener errores de ortografía): ${JSON.stringify(missing)}.
+Para cada una devolvé:
+- "emoji": UN emoji que la represente bien para un chico (objeto, animal, comida, acción, lugar). Si es un nombre de persona, un emoji de persona (👦, 👧, 👨, 👩, 👴, 👵). Si es nombre de mascota, el animal. Si no se entiende o no hay emoji adecuado, null. Nada violento ni inapropiado.
+- "escrita": la misma palabra con tildes y ñ correctas (solo agregar tildes/ñ, sin cambiar otras letras), en minúscula.
+Respondé SOLO un JSON con esta forma: {"palabra_original": {"emoji": "…", "escrita": "…"}}`;
+  try {
+    const res = await Promise.race([
+      sampler.json(prompt, { modelTier: 'quick' }),
+      new Promise(r => setTimeout(() => r(null), 4000)),
+    ]);
+    if (!res || typeof res !== 'object') return;
+    for (const n of missing) {
+      const r = res[n] || res[n.toUpperCase()] || Object.entries(res).find(([k]) => norm(k) === n)?.[1];
+      if (!r) continue;
+      const escrita = typeof r.escrita === 'string' && norm(r.escrita) === n ? r.escrita : n;
+      aiCache[n] = { w: escrita, em: typeof r.emoji === 'string' && r.emoji.length <= 16 ? r.emoji : null };
+    }
+    try { localStorage.setItem('emojiCache', JSON.stringify(aiCache)); } catch (e) {}
+  } catch (err) {
+    if (err && (err.code === 'not_granted' || err.code === 'rate_limited')) aiBlocked = true;
+  }
+}
+
+function find(w) {
+  const d = lookup(w);
+  if (d) return d;
+  const c = aiCache[norm(w)];
+  return c ? c : null;
+}
+
+let reading = false;
+async function readAll() {
+  const words = text.trim().split(/\s+/).filter(Boolean);
+  if (!words.length || reading) return;
+  reading = true;
+  try { await askClaude(words); } finally { reading = false; }
+  // pronuncia bien aunque falte la tilde (MAXIMO → Máximo)
+  const spoken = words.map(w => { const d = find(w); return d && norm(d.w) === norm(w) ? d.w : w.toLowerCase(); }).join(' ');
+  say(spoken, true, 0.8);
+  // las letras saltan una por una
+  wordEl.querySelectorAll('span:not(#caret)').forEach((s, i) => {
+    setTimeout(() => { s.classList.remove('jump'); void s.offsetWidth; s.classList.add('jump'); }, i * 70);
+  });
+  // dibujito para cada palabra conocida
+  words.forEach((w, i) => {
+    const d = find(w);
+    if (d && d.em) setTimeout(() => show(d.em, d.w.toLowerCase()), 400 + i * 600);
+  });
+  // figuritas nuevas para el álbum
+  const nuevas = words.map(find).filter(d => d && d.em).filter(addToAlbum);
+  if (nuevas.length) {
+    setTimeout(() => {
+      say(nuevas.length === 1 ? '¡Figurita nueva!' : '¡' + nuevas.length + ' figuritas nuevas!', true);
+      const b = document.getElementById('albumCount');
+      b.classList.remove('bump'); void b.offsetWidth; b.classList.add('bump');
+      for (let j = 0; j < 14; j++) setTimeout(() => dot(window.innerWidth - 120 + (Math.random() - 0.5) * 200, 40 + Math.random() * 120, true), j * 60);
+      beep();
+    }, 1400 + words.length * 500);
+  }
+}
+
+function writeKey(e) {
+  if (e.metaKey || e.ctrlKey || e.altKey) return;
+  const k = e.key || '';
+  if (overlayOpen()) { if (k === 'Escape' && !e.repeat) closeOverlays(); return; }
+  if (k === 'Backspace') { if (e.repeat && !text) return; text = text.slice(0, -1); renderWord(); beep(); return; }
+  if (e.repeat) return;
+  if (k === 'Enter') { readAll(); return; }
+  if (k === 'Delete') { text = ''; renderWord(); return; }
+  if (k === ' ') { if (text && !text.endsWith(' ')) { text += ' '; renderWord(); } return; }
+  if (k.length === 1 && /[\p{L}0-9]/u.test(k)) {
+    if (text.length >= 40) return;
+    text += k.toUpperCase();
+    renderWord(true);
+    beep();
+    const low = norm(k) === 'n' && k.toLowerCase() === 'ñ' ? 'ñ' : norm(k);
+    if (LETTERS[low]) say(LETTERS[low], true);
+    else if (/[0-9]/.test(k)) say(NUMBERS[+k], true);
+  }
+}
+
+window.addEventListener('resize', () => { if (mode === 'write' && running) renderWord(); });
+
+function useAI() { return document.getElementById('ai').checked && !aiBlocked; }
+async function getSampler() {
+  if (!sampler) { try { sampler = window.claude ? await claude.use('sample') : null; } catch (e) {} }
+  return sampler;
+}
+
+// ================= ÁLBUM DE FIGURITAS =================
+let album = {};
+try { album = JSON.parse(localStorage.getItem('album') || '{}'); } catch (e) {}
+function saveAlbum() { try { localStorage.setItem('album', JSON.stringify(album)); } catch (e) {} }
+
+function addToAlbum(d) { // devuelve true si es nueva
+  const n = norm(d.w);
+  if (album[n]) { album[n].n++; saveAlbum(); return false; }
+  album[n] = { w: d.w.toLowerCase(), em: d.em, n: 1, t: Date.now() };
+  saveAlbum(); updateAlbumCount();
+  return true;
+}
+function updateAlbumCount() { document.getElementById('albumCount').textContent = Object.keys(album).length; }
+
+const albumEl = document.getElementById('album');
+const storyEl = document.getElementById('story');
+function overlayOpen() { return albumEl.style.display === 'flex' || storyEl.style.display === 'flex'; }
+function closeOverlays() {
+  storyRun++;
+  stopMusic();
+  try { speechSynthesis.cancel(); } catch (e) {}
+  albumEl.style.display = storyEl.style.display = 'none';
+}
+document.querySelectorAll('.close').forEach(b => b.addEventListener('click', closeOverlays));
+
+function openAlbum() {
+  const items = Object.values(album).sort((a, b) => b.t - a.t);
+  document.getElementById('acount').textContent = items.length;
+  document.getElementById('aempty').style.display = items.length ? 'none' : 'block';
+  const grid = document.getElementById('agrid');
+  grid.innerHTML = '';
+  for (const it of items) {
+    const c = document.createElement('div');
+    c.className = 'card';
+    c.innerHTML = '<div class="em"></div><div class="w"></div><div class="n"></div>';
+    c.querySelector('.em').textContent = it.em;
+    c.querySelector('.w').textContent = it.w.toUpperCase();
+    c.querySelector('.n').textContent = it.n === 1 ? 'escrita 1 vez' : 'escrita ' + it.n + ' veces';
+    c.addEventListener('click', () => { say(it.w, true, 0.85); c.classList.remove('bump'); void c.offsetWidth; c.classList.add('bump'); });
+    grid.appendChild(c);
+  }
+  albumEl.style.display = 'flex';
+  say(items.length ? 'Tenés ' + items.length + (items.length === 1 ? ' figurita' : ' figuritas') : 'Tu álbum está vacío', true);
+}
+document.getElementById('bAlbum').addEventListener('click', openAlbum);
+
+// ================= CUENTOS =================
+let storyRun = 0;
+let lastStoryWords = [];
+let lastStory = null;
+let currentUtt = null;
+
+function un(w) { const d = find(w); if (d && FAMILIA[d.w]) return w; return (/s$/.test(w) ? (/as$/.test(w) ? 'unas ' : 'unos ') : (/a$/.test(w) ? 'una ' : 'un ')) + w; }
+function el(w) { const d = find(w); if (d && FAMILIA[d.w]) return w; return (/s$/.test(w) ? (/as$/.test(w) ? 'las ' : 'los ') : (/a$/.test(w) ? 'la ' : 'el ')) + w; }
+function cap(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
+
+function templateStory(ws) {
+  const A = ws[0], B = ws[1] || ws[0], C = ws[2] || ws[1] || ws[0];
+  const t = [
+    { titulo: 'La aventura de ' + el(A), oraciones: [`Había una vez ${un(A)}.`, `${cap(el(A))} quería jugar.`, `Un día encontró ${un(B)}.`, `¡Hola! dijo ${el(A)}.`, `Juntos fueron a buscar ${un(C)}.`, `Y jugaron todo el día. ¡Fin!`] },
+    { titulo: 'Una noche con ' + el(A), oraciones: [`En una casa muy linda vivía ${un(A)}.`, `Su mejor amigo era ${el(B)}.`, `Una noche vieron ${un(C)} en el cielo.`, `¡Qué lindo! dijeron.`, `Y se fueron a dormir felices. ¡Fin!`] },
+    { titulo: 'El regalo de ' + el(A), oraciones: [`Hoy es el cumpleaños de ${el(A)}.`, `${cap(el(B))} le trajo un regalo.`, `¿Qué será? ¡Es ${un(C)}!`, `${cap(el(A))} saltó de alegría.`, `¡Gracias, gracias! ¡Fin!`] },
+  ];
+  const s = t[Math.floor(Math.random() * t.length)];
+  const fix = x => x.replace(/\bde el\b/g, 'del').replace(/\ba el\b/g, 'al');
+  return { titulo: fix(s.titulo), oraciones: s.oraciones.map(fix) };
+}
+
+async function aiStory(ws) {
+  const s = await getSampler();
+  if (!s) return null;
+  const prompt =
+`Escribí un cuento infantil MUY corto para un nene de 5 años que está aprendiendo a leer, en castellano rioplatense (Argentina).
+Tiene que usar estas palabras, que él mismo escribió: ${JSON.stringify(ws)}.
+Reglas: título corto; 4 a 6 oraciones; cada oración de 4 a 10 palabras; palabras simples y fáciles de leer; alegre, con final feliz; nada que dé miedo ni violento. Usá cada palabra de la lista al menos una vez, escrita igual. Si una palabra es un nombre de persona, usalo como personaje.
+Respondé SOLO un JSON: {"titulo": "…", "oraciones": ["…", "…"]}`;
+  try {
+    const r = await Promise.race([s.json(prompt, { modelTier: 'quick', cache: false }), new Promise(res => setTimeout(() => res(null), 20000))]);
+    if (r && typeof r.titulo === 'string' && Array.isArray(r.oraciones) && r.oraciones.length && r.oraciones.every(o => typeof o === 'string'))
+      return { titulo: r.titulo, oraciones: r.oraciones.slice(0, 8) };
+  } catch (err) {
+    if (err && (err.code === 'not_granted' || err.code === 'rate_limited')) aiBlocked = true;
+  }
+  return null;
+}
+
+function storyWords() {
+  let ws = text.trim().split(/\s+/).filter(Boolean).map(w => { const d = find(w); return (d && norm(d.w) === norm(w) ? d.w : w).toLowerCase(); });
+  if (!ws.length) { // sin palabras escritas: 3 figuritas al azar del álbum
+    const pool = Object.values(album).map(a => a.w).sort(() => Math.random() - 0.5);
+    ws = pool.slice(0, 3);
+  }
+  if (!ws.length) ws = ['perro', 'luna', 'pelota'];
+  return [...new Set(ws)].slice(0, 5);
+}
+
+let storyKind = 'cuento';
+async function makeStory(ws, kind) {
+  storyKind = kind || storyKind;
+  const song = storyKind === 'cancion';
+  const run = ++storyRun;
+  stopMusic();
+  lastStoryWords = ws;
+  lastStory = null;
+  storyEl.style.display = 'flex';
+  document.getElementById('sAgain').textContent = song ? '🔁 Cantar otra vez' : '🔁 Leer otra vez';
+  document.getElementById('sNew').textContent = song ? '✨ Otra canción' : '✨ Otro cuento';
+  document.getElementById('stitle').textContent = song ? 'Inventando una canción…' : 'Pensando un cuento…';
+  document.getElementById('stext').innerHTML = '<div class="thinking">' + (song ? '🎵🎶🎵' : '✨📖✨') + '</div>';
+  say((song ? 'Inventando una canción con ' : 'Pensando un cuento con ') + ws.join(', '), true);
+  let st = useAI() ? await (song ? aiSong(ws) : aiStory(ws)) : null;
+  if (run !== storyRun) return;
+  if (!st) st = song ? templateSong(ws) : templateStory(ws);
+  playStory(st, ws, run);
+}
+
+function playStory(st, ws, run) {
+  lastStory = st;
+  const keys = new Set(ws.map(norm));
+  const isKey = tok => { const n = norm(tok); return keys.has(n) || keys.has(n.replace(/e?s$/, '')) || [...keys].some(k => n.length > 3 && (n.startsWith(k) || k.startsWith(n))); };
+  const song = storyKind === 'cancion';
+  document.getElementById('stitle').textContent = (song ? '🎵 ' : '📖 ') + st.titulo;
+  if (song) startMusic(); else stopMusic();
+  const box = document.getElementById('stext');
+  box.innerHTML = '';
+  const paras = st.oraciones.map(o => {
+    const p = document.createElement('p');
+    const toks = [];
+    const re = /\S+/g; let m;
+    while ((m = re.exec(o))) {
+      const raw = m[0], clean = raw.replace(/[¡!¿?.,;:—"«»()]/g, '');
+      const sp = document.createElement('span');
+      sp.className = 'tk';
+      sp.textContent = raw;
+      if (clean && isKey(clean)) {
+        sp.classList.add('key');
+        const d = find(clean);
+        if (d && d.em) sp.textContent = raw + ' ' + d.em;
+      }
+      p.appendChild(sp); p.appendChild(document.createTextNode(' '));
+      toks.push({ start: m.index, end: m.index + raw.length, sp });
+    }
+    box.appendChild(p);
+    return { p, toks, text: o };
+  });
+  let i = 0;
+  const next = () => {
+    if (run !== storyRun) return;
+    paras.forEach(x => { x.p.classList.remove('cur'); x.toks.forEach(t => t.sp.classList.remove('on')); });
+    if (i >= paras.length) { paras.forEach(x => x.p.classList.add('cur')); if (song) setTimeout(() => { if (run === storyRun) stopMusic(); }, 1500); return; }
+    const cur = paras[i++];
+    cur.p.classList.add('cur');
+    cur.p.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    speakSentence(cur, () => setTimeout(next, song ? 250 : 500), run);
+  };
+  setTimeout(next, 600);
+}
+
+// ================= CANCIONES =================
+function templateSong(ws) {
+  const A = ws[0], B = ws[1] || ws[0];
+  const s = {
+    titulo: 'La canción de ' + el(A),
+    oraciones: [`${cap(el(A))} sale a pasear,`, `la la la, a pasear.`, `Se encuentra con ${un(B)},`, `¡y se ponen a bailar!`,
+                `Baila, baila, sin parar,`, `${el(A)} y ${el(B)} a cantar.`, `Baila, baila, sin parar,`, `la la la, ¡a cantar!`],
+  };
+  const fix = x => x.replace(/\bde el\b/g, 'del').replace(/\ba el\b/g, 'al');
+  return { titulo: fix(s.titulo), oraciones: s.oraciones.map(fix) };
+}
+
+async function aiSong(ws) {
+  const s = await getSampler();
+  if (!s) return null;
+  const prompt =
+`Inventá una canción infantil ORIGINAL (no copies ni imites canciones existentes) para un nene de 5 años que está aprendiendo a leer, en castellano rioplatense (Argentina).
+Tiene que usar estas palabras, que él mismo escribió: ${JSON.stringify(ws)}.
+Estructura: estrofa de 4 versos, estribillo de 2 versos, segunda estrofa de 4 versos, y el mismo estribillo otra vez. Versos de 4 a 8 palabras, rima simple y pegadiza, palabras fáciles de leer, alegre, nada que dé miedo. Usá cada palabra de la lista al menos una vez, escrita igual.
+Respondé SOLO un JSON: {"titulo": "…", "versos": ["…", "…"]} con todos los versos en orden (incluí el estribillo las dos veces).`;
+  try {
+    const r = await Promise.race([s.json(prompt, { modelTier: 'quick', cache: false }), new Promise(res => setTimeout(() => res(null), 20000))]);
+    if (r && typeof r.titulo === 'string' && Array.isArray(r.versos) && r.versos.length && r.versos.every(o => typeof o === 'string'))
+      return { titulo: r.titulo, oraciones: r.versos.slice(0, 14) };
+  } catch (err) {
+    if (err && (err.code === 'not_granted' || err.code === 'rate_limited')) aiBlocked = true;
+  }
+  return null;
+}
+
+// música de cajita musical (C - G - Am - F, arpegios), suena de fondo mientras se lee la letra
+let musicTimer = null, musicGain = null;
+function startMusic() {
+  stopMusic();
+  if (!audioCtx || !document.getElementById('beep').checked) return;
+  try {
+    musicGain = audioCtx.createGain();
+    musicGain.gain.value = 0.9;
+    musicGain.connect(audioCtx.destination);
+    const chords = [[60, 64, 67], [55, 59, 62], [57, 60, 64], [53, 57, 60]]; // C G Am F
+    const pattern = [0, 1, 2, 3, 2, 1, 2, 1];  // arpegio por compás (corcheas)
+    const beat = 60 / 104 / 2;                  // corchea a 104 bpm
+    const hz = m => 440 * Math.pow(2, (m - 69) / 12);
+    let step = 0, nextT = audioCtx.currentTime + 0.1;
+    const note = (midi, t, vol, dur, type) => {
+      const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+      o.type = type; o.frequency.value = hz(midi);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(vol, t + 0.01);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      o.connect(g); g.connect(musicGain); o.start(t); o.stop(t + dur + 0.05);
+    };
+    const schedule = () => {
+      while (nextT < audioCtx.currentTime + 0.3) {
+        const ch = chords[Math.floor(step / 8) % 4];
+        const idx = pattern[step % 8];
+        const midi = idx === 3 ? ch[0] + 12 : ch[idx];
+        note(midi + 12, nextT, 0.05, 0.6, 'sine');              // cajita musical
+        note(midi + 24, nextT, 0.012, 0.3, 'sine');             // brillo
+        if (step % 4 === 0) note(ch[0] - 12, nextT, 0.06, 0.5, 'triangle'); // bajo
+        nextT += beat; step++;
+      }
+    };
+    schedule();
+    musicTimer = setInterval(schedule, 100);
+  } catch (e) {}
+}
+function stopMusic() {
+  clearInterval(musicTimer); musicTimer = null;
+  if (musicGain && audioCtx) {
+    try { musicGain.gain.setTargetAtTime(0.0001, audioCtx.currentTime, 0.3); const g = musicGain; setTimeout(() => g.disconnect(), 1500); } catch (e) {}
+  }
+  musicGain = null;
+}
+
+// lee una oración y va iluminando cada palabra
+function speakSentence(cur, done, run) {
+  const light = idx => cur.toks.forEach((t, j) => t.sp.classList.toggle('on', j === idx));
+  const fallback = () => { // sin voz o sin eventos de palabra: avanza a ritmo de lectura
+    let j = 0;
+    const tick = () => { if (run !== storyRun) return; if (j >= cur.toks.length) { light(-1); done(); return; } light(j++); setTimeout(tick, 480); };
+    tick();
+  };
+  if (!document.getElementById('voice').checked) { fallback(); return; }
+  try {
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(cur.text);
+    currentUtt = u; // evita que Chrome lo descarte antes de terminar
+    u.lang = esVoice ? esVoice.lang : 'es-ES';
+    if (esVoice) u.voice = esVoice;
+    u.rate = 0.8; u.pitch = 1.15;
+    let gotBoundary = false, finished = false;
+    u.onboundary = ev => { if (ev.name && ev.name !== 'word') return; gotBoundary = true; const idx = cur.toks.findIndex(t => ev.charIndex >= t.start && ev.charIndex < t.end); if (idx >= 0) light(idx); };
+    // si la voz no avisa palabra por palabra, iluminamos al ritmo estimado
+    const est = setTimeout(() => {
+      if (gotBoundary || finished) return;
+      let j = 1; const step = Math.max(300, 4200 / cur.toks.length);
+      light(0);
+      const tick = () => { if (finished || run !== storyRun) return; if (j < cur.toks.length) { light(j++); setTimeout(tick, step); } };
+      setTimeout(tick, step);
+    }, 350);
+    u.onend = u.onerror = () => { if (finished) return; finished = true; clearTimeout(est); light(-1); if (run === storyRun) done(); };
+    speechSynthesis.speak(u);
+  } catch (e) { fallback(); }
+}
+
+document.getElementById('bCuento').addEventListener('click', () => makeStory(storyWords(), 'cuento'));
+document.getElementById('bCancion').addEventListener('click', () => makeStory(storyWords(), 'cancion'));
+document.getElementById('sAgain').addEventListener('click', () => { if (lastStory) { storyRun++; playStory(lastStory, lastStoryWords, storyRun); } });
+document.getElementById('sNew').addEventListener('click', () => makeStory(lastStoryWords.length ? lastStoryWords : storyWords()));
+
+// ================= NÚMEROS =================
+const mathEl = document.getElementById('mathview');
+const homeBtn = document.getElementById('homeBtn');
+const mq = document.getElementById('mq'), marea = document.getElementById('marea'), mans = document.getElementById('mans');
+const mhelp = document.getElementById('mhelp'), mlevel = document.getElementById('mlevel'), mstars = document.getElementById('mstars');
+let mathSub = null, mathRun = 0, mInput = '', mBusy = false, mTimer = null, mRound = null;
+let streak = 0, wrongStreak = 0;
+
+let stars = 0, levels = {};
+try { stars = +localStorage.getItem('stars') || 0; levels = JSON.parse(localStorage.getItem('mathLevels') || '{}'); } catch (e) {}
+function saveMath() { try { localStorage.setItem('stars', stars); localStorage.setItem('mathLevels', JSON.stringify(levels)); } catch (e) {} }
+function updateStars() {
+  document.getElementById('starsHome').textContent = '⭐ ' + stars + (stars === 1 ? ' estrella' : ' estrellas');
+  mstars.textContent = '⭐ ' + stars;
+}
+function bumpEl(el) { el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump'); }
+function confetti() { for (let j = 0; j < 14; j++) setTimeout(() => dot(Math.random() * window.innerWidth, Math.random() * window.innerHeight * 0.6, true), j * 50); }
+function tone(freqs, gap, type, vol) {
+  if (!audioCtx || !document.getElementById('beep').checked) return;
+  try {
+    freqs.forEach((f, i) => {
+      const t = audioCtx.currentTime + i * gap, o = audioCtx.createOscillator(), g = audioCtx.createGain();
+      o.type = type; o.frequency.value = f;
+      g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.35);
+      o.connect(g); g.connect(audioCtx.destination); o.start(t); o.stop(t + 0.4);
+    });
+  } catch (e) {}
+}
+const tada = () => tone([523, 659, 784, 1047], 0.09, 'triangle', 0.15);
+const oops = () => tone([300, 240], 0.15, 'sine', 0.12);
+function addStar() { stars++; saveMath(); updateStars(); bumpEl(mstars); confetti(); tada(); }
+
+const THINGS = [
+  ['🐸','sapito','sapitos','m'], ['🐥','pollito','pollitos','m'], ['🍎','manzana','manzanas','f'], ['⭐','estrella','estrellas','f'],
+  ['🐶','perrito','perritos','m'], ['🚗','auto','autos','m'], ['🎈','globo','globos','m'], ['🐟','pececito','pececitos','m'],
+  ['🍓','frutilla','frutillas','f'], ['🦋','mariposa','mariposas','f'], ['⚽','pelota','pelotas','f'], ['🐞','vaquita','vaquitas','f'],
+  ['🐱','gatito','gatitos','m'], ['🍌','banana','bananas','f'], ['🦆','patito','patitos','m'], ['🌸','flor','flores','f'],
+];
+const nameOf = (th, n) => n === 1 ? th[1] : th[2];
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const rnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+
+// habla y espera a que termine
+function sayWait(t, rate) {
+  return new Promise(res => {
+    let done = false;
+    const fin = () => { if (!done) { done = true; res(); } };
+    if (!document.getElementById('voice').checked) { setTimeout(fin, 350); return; }
+    try {
+      speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(t);
+      currentUtt = u;
+      u.lang = esVoice ? esVoice.lang : 'es-ES';
+      if (esVoice) u.voice = esVoice;
+      u.rate = rate || 0.95; u.pitch = 1.3;
+      u.onend = u.onerror = fin;
+      speechSynthesis.speak(u);
+      setTimeout(fin, 900 + t.length * 110);
+    } catch (e) { fin(); }
+  });
+}
+
+// grilla de dibujitos; si slots > n, quedan huecos al azar (para que no estén siempre en fila)
+function makeGrid(n, emoji, maxW, maxH, opts = {}) {
+  const slots = Math.max(n, opts.slots || n);
+  const cols = opts.cols || (slots <= 5 ? slots : slots <= 10 ? 5 : 10);
+  const rows = Math.ceil(slots / cols);
+  if (IS_TOUCH && document.body.classList.contains('kb')) maxH *= 0.55;
+  const size = Math.min(120, maxW / cols / 1.2, maxH / rows / 1.25);
+  const g = document.createElement('div');
+  g.className = 'mgrid';
+  g.style.fontSize = size + 'px';
+  g.style.gridTemplateColumns = `repeat(${cols}, ${size * 1.15}px)`;
+  const filled = new Set();
+  if (slots > n) { const idx = [...Array(slots).keys()].sort(() => Math.random() - 0.5).slice(0, n); idx.forEach(i => filled.add(i)); }
+  else for (let i = 0; i < n; i++) filled.add(i);
+  const spans = [];
+  for (let i = 0; i < rows * cols; i++) {
+    const s = document.createElement('span');
+    if (filled.has(i)) { s.textContent = emoji; spans.push(s); } else s.innerHTML = '&nbsp;';
+    g.appendChild(s);
+  }
+  return { g, spans };
+}
+
+const LEVELS = {
+  count:   [null, [1, 5], [1, 10], [6, 15], [10, 20]],
+  compare: [null, { max: 5, diff: 2, pics: true }, { max: 10, diff: 1, pics: true }, { max: 20, diff: 1, pics: false }, { max: 100, diff: 1, pics: false }],
+};
+function level() { return levels[mathSub] || 1; }
+function showLevel() { mlevel.textContent = mathSub === 'magic' ? '🪄 Número mágico' : `Nivel ${level()} de 4`; }
+
+async function afterAnswer(ok) {
+  if (ok) {
+    streak++; wrongStreak = 0;
+    if (streak >= 4 && level() < 4) {
+      levels[mathSub] = level() + 1; streak = 0; saveMath(); showLevel(); bumpEl(mlevel);
+      confetti(); tone([523, 659, 784, 1047, 1319], 0.12, 'triangle', 0.15);
+      await sayWait('¡Subiste al nivel ' + level() + '!');
+    }
+  } else {
+    wrongStreak++; streak = 0;
+    if (wrongStreak >= 2 && level() > 1) { levels[mathSub] = level() - 1; wrongStreak = 0; saveMath(); showLevel(); }
+  }
+}
+
+function startMath(sub) {
+  mathSub = sub; mathRun++; mInput = ''; mBusy = false; streak = 0; wrongStreak = 0;
+  clearTimeout(mTimer);
+  marea.innerHTML = ''; mans.textContent = ''; mq.textContent = '';
+  updateStars(); showLevel();
+  if (sub === 'magic') {
+    mq.textContent = 'Escribí un número 🪄';
+    mhelp.innerHTML = 'Escribí un número del <b>1</b> al <b>100</b> · <b>Enter</b> para verlo';
+    say('¡Escribí un número!', true);
+  } else if (sub === 'count') countRound();
+  else compareRound();
+}
+
+// ---- 🪄 Número mágico ----
+async function runMagic(n) {
+  if (!n || n < 1) return;
+  n = Math.min(n, 100);
+  const run = ++mathRun;
+  mBusy = true; clearTimeout(mTimer);
+  const th = THINGS[rnd(0, THINGS.length - 1)];
+  mq.textContent = n + ' ' + nameOf(th, n);
+  mhelp.textContent = '';
+  const { g, spans } = makeGrid(n, th[0], window.innerWidth * 0.9, window.innerHeight * 0.5, { cols: n <= 5 ? n : n <= 10 ? 5 : 10 });
+  spans.forEach(s => s.style.visibility = 'hidden');
+  marea.innerHTML = ''; marea.appendChild(g);
+  const reveal = i => { spans[i].style.visibility = 'visible'; spans[i].classList.add('in'); };
+  await sleep(300);
+  if (n <= 20) { // cuenta de a uno
+    for (let i = 0; i < n; i++) {
+      if (run !== mathRun) return;
+      reveal(i); spans[i].classList.add('lit'); mans.textContent = i + 1; tone([300 + i * 25], 0, 'sine', 0.06);
+      await Promise.all([sayWait(String(i + 1), 1.1), sleep(450)]);
+      spans[i].classList.remove('lit');
+    }
+  } else { // de a diez: "diez, veinte, treinta…"
+    for (let i = 0; i < n; i++) {
+      if (run !== mathRun) return;
+      reveal(i); mans.textContent = i + 1;
+      await sleep(45);
+      if ((i + 1) % 10 === 0) { tone([400 + i * 4], 0, 'triangle', 0.08); await sayWait(String(i + 1), 1.05); }
+    }
+  }
+  if (run !== mathRun) return;
+  mans.textContent = n;
+  confetti(); tada();
+  await sayWait(n === 100 ? '¡Cien! ¡Un montón de ' + th[2] + '!' : '¡' + n + ' ' + nameOf(th, n) + '!');
+  if (run !== mathRun) return;
+  mBusy = false; mInput = '';
+  mhelp.innerHTML = '¡Probá con otro número! · <b>Enter</b> para verlo';
+}
+
+// ---- 🐸 ¿Cuántos hay? ----
+async function countRound() {
+  const run = ++mathRun;
+  const [a, b] = LEVELS.count[level()];
+  let n; do { n = rnd(a, b); } while (mRound && mRound.n === n && a !== b);
+  const th = THINGS[rnd(0, THINGS.length - 1)];
+  const { g, spans } = makeGrid(n, th[0], window.innerWidth * 0.9, window.innerHeight * 0.5, { slots: n <= 5 ? 6 : n <= 10 ? 12 : 20, cols: n <= 5 ? 3 : n <= 10 ? 4 : 5 });
+  marea.innerHTML = ''; marea.appendChild(g);
+  mRound = { n, th, spans, run };
+  mInput = ''; mans.textContent = '?'; mans.style.color = '';
+  const q = `¿Cuánt${th[3] === 'f' ? 'as' : 'os'} ${th[2]} hay?`;
+  mq.textContent = q;
+  mhelp.innerHTML = b < 10 ? 'Apretá el número' : 'Escribí el número y apretá <b>Enter</b>';
+  mBusy = false;
+  say(q, true);
+}
+
+async function checkCount() {
+  if (mBusy || !mRound || !mInput) return;
+  clearTimeout(mTimer);
+  mBusy = true;
+  const { n, th, spans, run } = mRound;
+  const ans = +mInput;
+  if (ans === n) {
+    mans.style.color = '#4ade80';
+    spans.forEach(s => s.classList.add('lit'));
+    addStar();
+    await sayWait(`¡Muy bien! Hay ${n} ${nameOf(th, n)}`);
+    await afterAnswer(true);
+  } else {
+    mans.style.color = '#f87171'; mans.classList.add('shake'); oops();
+    await sayWait('¡Casi! Contemos juntos');
+    mans.classList.remove('shake'); mans.style.color = '';
+    for (let i = 0; i < spans.length; i++) {
+      if (run !== mathRun) return;
+      spans[i].classList.add('lit'); mans.textContent = i + 1;
+      await Promise.all([sayWait(String(i + 1), 1.1), sleep(450)]);
+    }
+    await sayWait(`¡Hay ${n}!`);
+    await afterAnswer(false);
+  }
+  if (run !== mathRun) return;
+  await sleep(600);
+  if (run === mathRun) countRound();
+}
+
+// ---- ⚖️ ¿Dónde hay más? ----
+function compareRound() {
+  const run = ++mathRun;
+  const L = LEVELS.compare[level()];
+  let a, b;
+  do { a = rnd(1, L.max); b = rnd(1, L.max); } while (Math.abs(a - b) < L.diff);
+  const th = THINGS[rnd(0, THINGS.length - 1)];
+  marea.innerHTML = '';
+  const sides = [a, b].map((v, i) => {
+    const d = document.createElement('div');
+    d.className = 'side';
+    if (L.pics) {
+      const { g } = makeGrid(v, th[0], window.innerWidth * 0.4, window.innerHeight * 0.4, { slots: L.max <= 5 ? 6 : 12, cols: L.max <= 5 ? 3 : 4 });
+      d.appendChild(g);
+    } else {
+      const big = document.createElement('div'); big.className = 'mbig'; big.textContent = v; d.appendChild(big);
+    }
+    const cnt = document.createElement('div'); cnt.className = 'cnt'; d.appendChild(cnt);
+    const ar = document.createElement('div'); ar.className = 'arrow'; ar.textContent = i === 0 ? '⬅️' : '➡️'; d.appendChild(ar);
+    d.addEventListener('click', () => answerCompare(i));
+    marea.appendChild(d);
+    return d;
+  });
+  mRound = { a, b, th, sides, run, pics: L.pics };
+  mans.textContent = '';
+  const q = L.pics ? '¿Dónde hay más?' : '¿Qué número es más grande?';
+  mq.textContent = q;
+  mhelp.innerHTML = IS_TOUCH ? 'Tocá el lado que tiene más' : 'Tocá el lado que tiene más, o usá las flechas <b>⬅️</b> <b>➡️</b>';
+  mBusy = false;
+  say(q, true);
+}
+
+async function answerCompare(i) {
+  if (mBusy || !mRound || mRound.sides === undefined) return;
+  mBusy = true;
+  const { a, b, th, sides, run, pics } = mRound;
+  const vals = [a, b], big = Math.max(a, b), small = Math.min(a, b);
+  const ok = vals[i] === big;
+  if (pics) sides.forEach((s, j) => s.querySelector('.cnt').textContent = vals[j]);
+  const right = vals[0] === big ? 0 : 1;
+  sides[right].classList.add('ok');
+  if (ok) {
+    addStar();
+    await sayWait(pics ? `¡Sí! ${big} es más que ${small}` : `¡Sí! ${big} es más grande que ${small}`);
+    await afterAnswer(true);
+  } else {
+    sides[i].classList.add('bad', 'shake'); oops();
+    await sayWait(pics ? `Mirá: acá hay ${vals[0]} y acá hay ${vals[1]}. ¡${big} es más!` : `¡${big} es más grande que ${small}!`);
+    await afterAnswer(false);
+  }
+  if (run !== mathRun) return;
+  await sleep(700);
+  if (run === mathRun) compareRound();
+}
+
+// ---- teclado en modo números ----
+function mathKey(e) {
+  if (e.metaKey || e.ctrlKey || e.altKey || e.repeat) return;
+  const k = e.key || '';
+  if (mathSub === 'compare') {
+    if (k === 'ArrowLeft') answerCompare(0);
+    if (k === 'ArrowRight') answerCompare(1);
+    return;
+  }
+  if (mathSub === 'magic') {
+    if (/^[0-9]$/.test(k)) {
+      if (mBusy) { mathRun++; mBusy = false; marea.innerHTML = ''; mq.textContent = 'Escribí un número 🪄'; mInput = ''; }
+      if (mInput.length >= 3 || (mInput === '' && k === '0')) return;
+      if (+(mInput + k) > 100) return;
+      mInput += k; mans.textContent = mInput; beep(); say(mInput, true);
+      mhelp.innerHTML = 'Apretá <b>Enter</b> para ver ' + mInput + ' dibujitos';
+      clearTimeout(mTimer); mTimer = setTimeout(() => { if (mInput && !mBusy) runMagic(+mInput); }, 2200);
+    } else if (k === 'Backspace' && !mBusy) { mInput = mInput.slice(0, -1); mans.textContent = mInput; clearTimeout(mTimer); }
+    else if (k === 'Enter' && mInput && !mBusy) runMagic(+mInput);
+    return;
+  }
+  if (mathSub === 'count') {
+    if (mBusy) return;
+    const max = LEVELS.count[level()][1];
+    if (/^[0-9]$/.test(k)) {
+      if (mInput.length >= 2) return;
+      mInput += k; mans.textContent = mInput; beep(); say(mInput, true);
+      clearTimeout(mTimer);
+      if (max < 10 || mInput.length === 2) mTimer = setTimeout(checkCount, max < 10 ? 250 : 400);
+      else mTimer = setTimeout(checkCount, 2500); // si deja de escribir, se toma la respuesta
+    } else if (k === 'Backspace') { mInput = mInput.slice(0, -1); mans.textContent = mInput || '?'; clearTimeout(mTimer); }
+    else if (k === 'Enter') checkCount();
+  }
+}
+
+// ================= TECLADO EN PANTALLA (celular / tablet) =================
+const vkbd = document.getElementById('vkbd');
+function vkey(k) { handleKey({ key: k, repeat: false, metaKey: false, ctrlKey: false, altKey: false, preventDefault() {} }); }
+function buildKbd(kind) {
+  vkbd.innerHTML = '';
+  if (!IS_TOUCH || !kind) { vkbd.style.display = 'none'; document.body.classList.remove('kb'); return; }
+  const rows = kind === 'letters'
+    ? [['A','B','C','D','E','F','G'], ['H','I','J','K','L','M','N'], ['Ñ','O','P','Q','R','S','T'], ['U','V','W','X','Y','Z','⌫'], [['espacio', ' '], ['🔊 Leer', 'Enter']]]
+    : [['1','2','3'], ['4','5','6'], ['7','8','9'], ['⌫','0','✓']];
+  for (const r of rows) {
+    const row = document.createElement('div');
+    row.className = 'row';
+    for (const item of r) {
+      const b = document.createElement('button');
+      let key;
+      if (Array.isArray(item)) { b.textContent = item[0]; key = item[1]; b.className = 'wide'; b.style.background = key === 'Enter' ? '#22c55e' : '#475569'; }
+      else {
+        b.textContent = item;
+        key = item === '⌫' ? 'Backspace' : item === '✓' ? 'Enter' : item.toLowerCase();
+        // vocales en rosa, consonantes en azul, números en naranja: ayuda a reconocerlas
+        b.style.background = item === '⌫' ? '#64748b' : item === '✓' ? '#22c55e' : kind === 'numbers' ? '#f97316' : 'AEIOU'.includes(item) ? '#ec4899' : '#3b82f6';
+        if (kind === 'numbers') { b.style.maxWidth = '130px'; b.style.minHeight = '58px'; b.style.fontSize = '32px'; }
+      }
+      b.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); vkey(key); });
+      row.appendChild(b);
+    }
+    vkbd.appendChild(row);
+  }
+  vkbd.style.display = 'flex';
+  document.body.classList.add('kb');
+  document.body.style.setProperty('--kbh', vkbd.offsetHeight + 'px');
+}
+
+// ================= MODO BEBÉ =================
+
+function handleKey(e) {
+  if (!running) return;
+  e.preventDefault();
+  if (mode === 'write') { writeKey(e); return; }
+  if (mode === 'math') { mathKey(e); return; }
+  if (e.repeat) return;
+  const k = (e.key || '').toLowerCase();
+  beep();
+  if (LETTERS[k]) {
+    show(k.toUpperCase());
+    say(LETTERS[k]);
+  } else if (/^[0-9]$/.test(k)) {
+    show(k);
+    say(NUMBERS[+k]);
+  } else if (Math.random() < 0.7) {
+    const [emoji, name, sound] = rand(ANIMALS);
+    show(emoji, name);
+    say(name + '. ' + sound);
+  } else {
+    const [emoji, name] = rand(SHAPES);
+    show(emoji, name);
+    say(name);
+  }
+}
+
+// Salir: mantener Esc 1,5 s (muchos navegadores igual salen de pantalla completa con Esc)
+let escTimer = null;
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && !escTimer) escTimer = setTimeout(stop, 1500);
+  handleKey(e);
+}, true);
+document.addEventListener('keyup', e => { if (e.key === 'Escape') { clearTimeout(escTimer); escTimer = null; } }, true);
+
+let lastDot = 0;
+function dot(x, y, big) {
+  const now = Date.now();
+  if (!big && now - lastDot < 40) return;
+  lastDot = now;
+  const d = document.createElement('div');
+  d.className = 'dot';
+  const s = big ? 120 : 26 + Math.random() * 30;
+  d.style.width = d.style.height = s + 'px';
+  d.style.left = x + 'px'; d.style.top = y + 'px';
+  d.style.background = rand(COLORS);
+  stage.appendChild(d);
+  setTimeout(() => d.remove(), 1250);
+}
+document.addEventListener('pointermove', e => { if (running) dot(e.clientX, e.clientY, false); });
+document.addEventListener('pointerdown', e => {
+  if (!running) return;
+  dot(e.clientX, e.clientY, true);
+  if (mode === 'write') { if (!e.target.closest('button, .ov')) readAll(); return; }
+  if (mode === 'math') return;
+  beep();
+  if (IS_TOUCH || Math.random() < 0.5) { const [emoji, name, sound] = rand(ANIMALS); show(emoji, name); say(name + '. ' + sound); }
+});
+document.addEventListener('contextmenu', e => { if (running) e.preventDefault(); });
+window.addEventListener('beforeunload', e => { if (running) { e.preventDefault(); e.returnValue = ''; } });
+
+function stop() {
+  running = false;
+  startEl.style.display = 'flex';
+  writerEl.style.display = 'none';
+  mathEl.style.display = 'none';
+  homeBtn.style.display = 'none';
+  homeBtn.classList.remove('hold');
+  buildKbd(null);
+  mathRun++;
+  stage.innerHTML = '';
+  updateStars();
+  closeOverlays();
+  document.body.style.cursor = 'default';
+  try { if (document.fullscreenElement) document.exitFullscreen(); } catch (e) {}
+}
+
+async function begin(m) {
+  const extra = ['album', 'cuento', 'cancion'].includes(m) ? m : null;
+  const mathSub = ['magic', 'count', 'compare'].includes(m) ? m : null;
+  if (extra) m = 'write';
+  if (mathSub) m = 'math';
+  mode = m;
+  try { audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)(); await audioCtx.resume(); } catch (e) {}
+  try { await document.documentElement.requestFullscreen(); } catch (e) {}
+  try { if (navigator.keyboard && navigator.keyboard.lock) await navigator.keyboard.lock(); } catch (e) {}
+  startEl.style.display = 'none';
+  document.body.style.cursor = 'none';
+  stage.innerHTML = '';
+  running = true;
+  buildKbd(m === 'write' ? 'letters' : (m === 'math' && mathSub !== 'compare') ? 'numbers' : null);
+  homeBtn.classList.toggle('hold', m === 'baby');
+  if (m === 'write') {
+    text = '';
+    document.body.style.cursor = 'default';
+    updateAlbumCount();
+    writerEl.style.display = 'flex';
+    renderWord();
+    homeBtn.style.display = 'block';
+    if (extra === 'album') openAlbum();
+    else if (extra) makeStory(storyWords(), extra);
+    else say('¡Vamos a escribir!', true);
+  } else if (m === 'math') {
+    writerEl.style.display = 'none';
+    document.body.style.cursor = 'default';
+    homeBtn.style.display = 'block';
+    mathEl.style.display = 'flex';
+    startMath(mathSub);
+  } else {
+    writerEl.style.display = 'none';
+    homeBtn.style.display = 'block';
+    say('¡Hola! ¡A jugar!', true);
+  }
+}
+document.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => begin(b.dataset.go)));
+// botón 🏠: en el modo bebé hay que mantenerlo apretado (para que el bebé no salga sin querer)
+let holdT = null;
+homeBtn.addEventListener('click', () => { if (mode !== 'baby') stop(); });
+homeBtn.addEventListener('pointerdown', e => {
+  e.stopPropagation();
+  if (mode !== 'baby') return;
+  homeBtn.classList.add('holding');
+  holdT = setTimeout(() => { homeBtn.classList.remove('holding'); stop(); }, 1200);
+});
+['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => homeBtn.addEventListener(ev, () => { clearTimeout(holdT); homeBtn.classList.remove('holding'); }));
+
+// Claude (emojis nuevos, cuentos y canciones inventadas) solo existe dentro de claude.ai.
+// Fuera de ahí (Render, celular) se usan la lista de palabras y las plantillas, y se registra la app offline.
+setTimeout(() => {
+  if (window.claude) return;
+  document.getElementById('ai').checked = false;
+  document.getElementById('aiLabel').style.display = 'none';
+  if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+}, 1500);
+updateStars();
+
+document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && running) stop(); });
+</script>
+</body>
+</html>

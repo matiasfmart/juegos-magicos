@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="icon" href="../icons/icon-192.png">
+<link rel="apple-touch-icon" href="../icons/icon-192.png">
+<title>Toca y Aprende</title>
+
+<!-- PWA / fullscreen (sin barras del navegador) -->
+<meta name="theme-color" content="#FFF4E0">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Toca y Aprende">
+
+<style>
+  :root{
+    --bg1:#FFF4E0;
+    --bg2:#E0F7FA;
+  }
+  *{
+    -webkit-tap-highlight-color: transparent;
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    user-select: none;
+    box-sizing: border-box;
+  }
+  html,body{
+    margin:0;
+    padding:0;
+    width:100%;
+    height:100%;
+    overflow:hidden;
+    background: linear-gradient(135deg, var(--bg1), var(--bg2));
+    background-size: 400% 400%;
+    animation: bgshift 40s ease infinite;
+    font-family: -apple-system, "Segoe UI", Verdana, sans-serif;
+    touch-action: none;
+    position: fixed;
+    inset: 0;
+  }
+  @keyframes bgshift{
+    0%{background-position:0% 50%;}
+    50%{background-position:100% 50%;}
+    100%{background-position:0% 50%;}
+  }
+  #colorStage{
+    position: fixed;
+    inset: 0;
+    z-index: 1;
+  }
+  .colorLayer{
+    position: fixed;
+    inset: 0;
+    will-change: clip-path;
+    transition: clip-path 1.9s cubic-bezier(.22,.85,.30,1);
+  }
+  #stage{
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 2;
+  }
+  .pop{
+    position: absolute;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-size: 90px;
+    transform: translate(-50%,-50%) scale(0.2);
+    opacity: 0;
+    pointer-events: none;
+    animation: popIn 1.1s cubic-bezier(.2,1.4,.4,1) forwards;
+    filter: drop-shadow(0 6px 10px rgba(0,0,0,0.15));
+  }
+  @keyframes popIn{
+    0%   { transform: translate(-50%,-50%) scale(0.1) rotate(-8deg); opacity: 0; }
+    15%  { transform: translate(-50%,-50%) scale(1.15) rotate(4deg); opacity: 1; }
+    30%  { transform: translate(-50%,-50%) scale(1) rotate(0deg); opacity: 1; }
+    80%  { transform: translate(-50%,-50%) scale(1) rotate(0deg); opacity: 1; }
+    100% { transform: translate(-50%,-50%) scale(0.7) translateY(-40px); opacity: 0; }
+  }
+  .ring{
+    position:absolute;
+    border-radius:50%;
+    border: 6px solid rgba(255,255,255,0.9);
+    pointer-events:none;
+    transform: translate(-50%,-50%) scale(0.1);
+    opacity: 0.9;
+    animation: ringOut 0.7s ease-out forwards;
+    z-index: 3;
+  }
+  @keyframes ringOut{
+    0%{ transform: translate(-50%,-50%) scale(0.1); opacity:0.9; }
+    100%{ transform: translate(-50%,-50%) scale(3.2); opacity:0; }
+  }
+  #label{
+    position: fixed;
+    top: env(safe-area-inset-top, 14px);
+    left: 0;
+    right: 0;
+    text-align: center;
+    font-size: 15px;
+    color: #7a6a55;
+    opacity: 0.55;
+    pointer-events: none;
+    letter-spacing: 0.5px;
+    z-index: 4;
+  }
+  #wordBanner{
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 5%;
+    text-align: center;
+    pointer-events: none;
+    z-index: 4;
+  }
+  #wordBanner span{
+    display:inline-block;
+    background: rgba(255,255,255,0.85);
+    padding: 10px 26px;
+    border-radius: 40px;
+    font-size: 34px;
+    font-weight: 700;
+    color: #4a4a4a;
+    opacity: 0;
+    transform: translateY(10px) scale(0.9);
+  }
+  #wordBanner span.show{
+    animation: wordShow 1.6s ease forwards;
+  }
+  @keyframes wordShow{
+    0%{ opacity:0; transform: translateY(10px) scale(0.9); }
+    15%{ opacity:1; transform: translateY(0) scale(1); }
+    80%{ opacity:1; transform: translateY(0) scale(1); }
+    100%{ opacity:0; transform: translateY(-10px) scale(0.95); }
+  }
+</style>
+</head>
+<body>
+<div id="label">Tocá la pantalla ✨</div>
+<div id="colorStage"></div>
+<div id="stage"></div>
+<div id="wordBanner"><span id="wordSpan"></span></div>
+
+<script>
+(function(){
+  const stage = document.getElementById('stage');
+  const colorStage = document.getElementById('colorStage');
+  const wordSpan = document.getElementById('wordSpan');
+  const label = document.getElementById('label');
+
+  // Content: emoji + spoken word (Spanish) + a matching color
+  const items = [
+    {e:'🐶', w:'Perro', c:'#D9A066'},
+    {e:'🐱', w:'Gato',  c:'#B0B7C6'},
+    {e:'🐸', w:'Rana',  c:'#7ED957'},
+    {e:'🐥', w:'Pollito', c:'#FFD93D'},
+    {e:'🦋', w:'Mariposa', c:'#C58EFF'},
+    {e:'🐢', w:'Tortuga', c:'#4CAF7D'},
+    {e:'🐘', w:'Elefante', c:'#9AA5B1'},
+    {e:'🦁', w:'León', c:'#F2A93B'},
+    {e:'🐦', w:'Pájaro', c:'#5DC7F0'},
+    {e:'⭐', w:'Estrella', c:'#FFDD57'},
+    {e:'🌙', w:'Luna', c:'#5B6FA8'},
+    {e:'☀️', w:'Sol', c:'#FFB627'},
+    {e:'🌈', w:'Arcoíris', c:'#FF8FB1'},
+    {e:'🌸', w:'Flor', c:'#FF9AC8'},
+    {e:'🍎', w:'Manzana', c:'#E9584A'},
+    {e:'🍌', w:'Banana', c:'#FCE05C'},
+    {e:'🍓', w:'Frutilla', c:'#F2415A'},
+    {e:'🚗', w:'Auto', c:'#4E9BF2'},
+    {e:'🚌', w:'Colectivo', c:'#F2C744'},
+    {e:'⚽', w:'Pelota', c:'#EDEDED'},
+    {e:'🎈', w:'Globo', c:'#FF6F91'},
+    {e:'❤️', w:'Corazón', c:'#F2545B'},
+    {e:'🔵', w:'Círculo azul', c:'#3F8EF2'},
+    {e:'🟡', w:'Círculo amarillo', c:'#F2D53F'},
+    {e:'🟢', w:'Círculo verde', c:'#4CAF50'},
+    {e:'🔺', w:'Triángulo', c:'#FF8A5B'},
+    // Vehículos
+    {e:'🚲', w:'Bicicleta', c:'#5BC0EB'},
+    {e:'✈️', w:'Avión', c:'#8FD3FE'},
+    {e:'🚂', w:'Tren', c:'#E85D6C'},
+    {e:'🚤', w:'Barco', c:'#4AA8D8'},
+    {e:'🏍️', w:'Moto', c:'#3B3B58'},
+    // Números
+    {e:'0️⃣', w:'Cero', c:'#B8B8B8'},
+    {e:'1️⃣', w:'Uno', c:'#F26B6B'},
+    {e:'2️⃣', w:'Dos', c:'#F2B33D'},
+    {e:'3️⃣', w:'Tres', c:'#8CD867'},
+    {e:'4️⃣', w:'Cuatro', c:'#4EB8E0'},
+    {e:'5️⃣', w:'Cinco', c:'#B07EF2'},
+    // Letras (vocales)
+    {e:'A', w:'Letra A', c:'#FF6F61', isLetter:true},
+    {e:'E', w:'Letra E', c:'#FFC145', isLetter:true},
+    {e:'I', w:'Letra I', c:'#5EC4B6', isLetter:true},
+    {e:'O', w:'Letra O', c:'#5B8DEF', isLetter:true},
+    {e:'U', w:'Letra U', c:'#C46EF2', isLetter:true}
+  ];
+
+  let audioCtx = null;
+  function getCtx(){
+    if(!audioCtx){
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    }
+    if(audioCtx.state === 'suspended') audioCtx.resume();
+    return audioCtx;
+  }
+
+  function playChime(){
+    try{
+      const ctx = getCtx();
+      const notes = [523.25, 587.33, 659.25, 783.99, 880.0];
+      const freq = notes[Math.floor(Math.random()*notes.length)];
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.value = freq;
+      gain.gain.setValueAtTime(0.0001, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.25, ctx.currentTime + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.5);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start();
+      osc.stop(ctx.currentTime + 0.55);
+    }catch(e){}
+  }
+
+  let voices = [];
+  function loadVoices(){
+    voices = window.speechSynthesis ? window.speechSynthesis.getVoices() : [];
+  }
+  if(window.speechSynthesis){
+    loadVoices();
+    window.speechSynthesis.onvoiceschanged = loadVoices;
+  }
+  function speak(word){
+    if(!window.speechSynthesis) return;
+    try{
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(word);
+      u.lang = 'es-ES';
+      u.rate = 0.85;
+      u.pitch = 1.15;
+      const esVoice = voices.find(v => v.lang && v.lang.toLowerCase().startsWith('es'));
+      if(esVoice) u.voice = esVoice;
+      window.speechSynthesis.speak(u);
+    }catch(e){}
+  }
+
+  function fadeLabel(){
+    label.style.transition = 'opacity 1s';
+    label.style.opacity = '0';
+  }
+
+  let touchCount = 0;
+  let layerZ = 10;
+
+  // Expanding circle of color from the touch point, covering the whole screen
+  function spawnColorCircle(x, y, color){
+    const layer = document.createElement('div');
+    layer.className = 'colorLayer';
+    layer.style.background = color;
+    layer.style.zIndex = String(layerZ++);
+    layer.style.clipPath = `circle(0px at ${x}px ${y}px)`;
+    colorStage.appendChild(layer);
+
+    // radius big enough to cover the screen from any corner
+    const maxRadius = Math.hypot(window.innerWidth, window.innerHeight) * 1.05;
+
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        layer.style.clipPath = `circle(${maxRadius}px at ${x}px ${y}px)`;
+      });
+    });
+
+    layer.addEventListener('transitionend', () => {
+      // clean up older layers, keep this one as the new solid background
+      const layers = colorStage.querySelectorAll('.colorLayer');
+      layers.forEach(l => { if(l !== layer) l.remove(); });
+    }, {once:true});
+  }
+
+  function spawnAt(x, y){
+    touchCount++;
+    if(touchCount === 1) fadeLabel();
+
+    const item = items[Math.floor(Math.random()*items.length)];
+
+    spawnColorCircle(x, y, item.c);
+
+    const ring = document.createElement('div');
+    ring.className = 'ring';
+    const ringSize = 40 + Math.random()*20;
+    ring.style.width = ringSize + 'px';
+    ring.style.height = ringSize + 'px';
+    ring.style.left = x + 'px';
+    ring.style.top = y + 'px';
+    stage.appendChild(ring);
+    ring.addEventListener('animationend', () => ring.remove());
+
+    const pop = document.createElement('div');
+    pop.className = 'pop';
+    pop.textContent = item.e;
+    if(item.isLetter){
+      pop.style.color = '#ffffff';
+      pop.style.webkitTextStroke = '5px rgba(30,30,30,0.65)';
+      pop.style.textShadow = '0 3px 8px rgba(0,0,0,0.35)';
+      pop.style.fontWeight = '800';
+    } else {
+      pop.style.color = item.c;
+      pop.style.fontWeight = '800';
+    }
+    pop.style.left = x + 'px';
+    pop.style.top = y + 'px';
+    stage.appendChild(pop);
+    pop.addEventListener('animationend', () => pop.remove());
+
+    wordSpan.textContent = item.w;
+    wordSpan.classList.remove('show');
+    void wordSpan.offsetWidth;
+    wordSpan.classList.add('show');
+
+    playChime();
+    setTimeout(() => speak(item.w), 120);
+  }
+
+  function handlePoint(e){
+    e.preventDefault();
+    const touches = e.changedTouches ? e.changedTouches : [e];
+    for(let i=0; i<touches.length; i++){
+      spawnAt(touches[i].clientX, touches[i].clientY);
+    }
+  }
+
+  stage.addEventListener('touchstart', handlePoint, {passive:false});
+  stage.addEventListener('mousedown', handlePoint);
+
+  document.body.addEventListener('touchstart', () => getCtx(), {once:true, passive:true});
+  document.body.addEventListener('mousedown', () => getCtx(), {once:true});
+})();
+</script>
+<script src="comun.js" data-hold="1" data-pos="tl"></script>
+</body>
+</html>
