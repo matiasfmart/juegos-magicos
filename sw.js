@@ -1,9 +1,9 @@
 // Service worker: guarda los juegos en el celular para que anden sin internet.
 // Cuando cambies algún archivo, subí el número de versión para que los celulares bajen lo nuevo.
-const VERSION = 'juegos-v4';
+const VERSION = 'juegos-v5';
 const FILES = [
   './', './index.html', './manifest.webmanifest',
-  './assets/tema.css', './assets/fredoka.woff2', './assets/lilita.woff2',
+  './assets/tema.css', './assets/fredoka.woff2', './assets/lilita.woff2', './assets/voz.js',
   './icons/icon-192.png', './icons/icon-512.png', './icons/maskable-512.png',
   './juegos/comun.js', './juegos/escudo.png',
   './juegos/toca-y-aprende.html', './juegos/burbujas.html', './juegos/goles.html',
